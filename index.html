@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="複勝信頼度" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>複勝信頼度チェッカー</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #172033;
+      --border: #283548;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.15);
+      --warn: #eab308;
+      --warn-soft: rgba(234, 179, 8, 0.15);
+      --bad: #ef4444;
+      --bad-soft: rgba(239, 68, 68, 0.15);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top) 14px calc(env(safe-area-inset-bottom) + 28px);
+      background: linear-gradient(180deg, #090e1a 0%, var(--bg) 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      line-height: 1.45;
+    }
+
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header {
+      padding: 14px 4px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+
+    .sub {
+      margin: 3px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .btn-ghost {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-ghost:active {
+      transform: scale(0.98);
+    }
+
+    .score-banner {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      position: sticky;
+      top: calc(env(safe-area-inset-top) + 6px);
+      z-index: 20;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+    }
+
+    .score-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .score-num-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .score-num {
+      font-size: 2.3rem;
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-denom {
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .rank-badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      border: 1px solid transparent;
+    }
+
+    .rank-s { background: var(--ok-soft); color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
+    .rank-a { background: var(--accent-soft); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
+    .rank-b { background: var(--warn-soft); color: #fde047; border-color: rgba(234, 179, 8, 0.35); }
+    .rank-c { background: var(--bad-soft); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+
+    .meter {
+      height: 8px;
+      background: #0b1120;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 12px 0 10px;
+      border: 1px solid var(--border);
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ef4444, #eab308, #38bdf8, #22c55e);
+      transition: width 0.2s ease;
+    }
+
+    .verdict {
+      margin: 0;
+      font-size: 0.86rem;
+      color: #e2e8f0;
+    }
+
+    .mini-breakdown {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 0.72rem;
+    }
+
+    .mini-box {
+      background: var(--card-2);
+      border-radius: 8px;
+      padding: 6px 4px;
+    }
+
+    .mini-label {
+      color: var(--muted);
+      display: block;
+    }
+
+    .mini-val {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+      display: block;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 800;
+    }
+
+    .pts-tag {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .field-grid {
+        grid-template-columns: 1fr;
+      }
+      .mini-breakdown {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 700;
+    }
+
+    select, input[type="text"] {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 11px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    select:focus, input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    .seg-group {
+      display: grid;
+      gap: 6px;
+    }
+
+    .seg-3 { grid-template-columns: repeat(3, 1fr); }
+    .seg-4 { grid-template-columns: repeat(4, 1fr); }
+    .seg-6 { grid-template-columns: repeat(3, 1fr); }
+
+    .seg-btn {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .seg-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+
+    .race-row {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    .race-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .race-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .race-sub-pts {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .race-controls-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .race-controls-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .auto-box {
+      margin-top: 10px;
+      background: var(--card-2);
+      border: 1px dashed #3b4f6b;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+    }
+
+    .auto-title {
+      font-weight: 800;
+      color: #7dd3fc;
+      margin-bottom: 3px;
+    }
+
+    .sire-badge-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .auto-pill {
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .note-box {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .disabled-hint {
+      color: #fbbf24;
+      font-weight: 700;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+    }
+
+    .history-main {
+      font-weight: 700;
+    }
+
+    .history-meta {
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
+
+    .btn-save {
+      width: 100%;
+      background: var(--accent);
+      color: #061220;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.92rem;
+      font-weight: 900;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    .btn-save:active {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>複勝信頼度チェッカー</h1>
+        <p class="sub">過去3走評価強化・ランク調整・JRA亀谷血統（地方は血統なし）・馬場状態</p>
+      </div>
+      <button class="btn-ghost" id="resetBtn" type="button">リセット</button>
+    </header>
+
+    <section class="score-banner" aria-live="polite">
+      <div class="score-top">
+        <div class="score-num-wrap">
+          <span class="score-num" id="totalScore">0</span>
+          <span class="score-denom">/ 100点</span>
+        </div>
+        <span class="rank-badge rank-c" id="rankBadge">要警戒</span>
+      </div>
+      <div class="meter">
+        <div class="meter-fill" id="meterFill"></div>
+      </div>
+      <p class="verdict" id="verdictText">条件を入力すると複勝信頼度を算出します。</p>
+      <div class="mini-breakdown">
+        <div class="mini-box">
+          <span class="mini-label">過去3走</span>
+          <span class="mini-val" id="ptPast">0/30</span>
+        </div>
+        <div class="mini-box">
+          <span class="mini-label">場×血統</span>
+          <span class="mini-val" id="ptSire">0/25</span>
+        </div>
+        <div class="mini-box">
+          <span class="mini-label">脚質判定</span>
+          <span class="mini-val" id="ptStyle">0/20</span>
+        </div>
+        <div class="mini-box">
+          <span class="mini-label">オッズ</span>
+          <span class="mini-val" id="ptOdds">0/15</span>
+        </div>
+        <div class="mini-box">
+          <span class="mini-label">枠・頭数</span>
+          <span class="mini-val" id="ptGate">0/10</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. 競馬場・今回の馬場状態・種牡馬（自動分類） -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">1. 競馬場・馬場状態・種牡馬自動分類</h2>
+        <span class="pts-tag" id="tagSire">0 / 25点</span>
+      </div>
+      <div class="field-grid" style="margin-bottom: 10px;">
+        <div>
+          <label for="venueSelect">競馬場（重点5場＋全JRA/NAR）</label>
+          <select id="venueSelect"></select>
+        </div>
+        <div>
+          <label>今回の馬場状態</label>
+          <div class="seg-group seg-3" id="goingGroup">
+            <button class="seg-btn" data-going="good" type="button">良</button>
+            <button class="seg-btn" data-going="yielding" type="button">稍重</button>
+            <button class="seg-btn" data-going="heavy" type="button">重・不良</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-grid">
+        <div>
+          <label for="sireInput">種牡馬名を入力（自動分類）</label>
+          <input type="text" id="sireInput" list="sireSuggestions" placeholder="例：キズナ、ドレフォン、ハービンジャー" />
+          <datalist id="sireSuggestions"></datalist>
+        </div>
+        <div>
+          <label for="familyOverrideSelect">系統（自動判定・手動変更可）</label>
+          <select id="familyOverrideSelect">
+            <option value="auto">自動判定に従う</option>
+            <option value="sunday_main">サンデー系・主流</option>
+            <option value="us_power">米国型・ミスプロ系</option>
+            <option value="eu_tough">欧州型・ノーザンダンサー系</option>
+            <option value="roberto_niche">ロベルト系・その他ニッチ血統</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sire-badge-row">
+        <span class="auto-pill" id="detectedFamilyPill">自動判定：サンデー系・主流</span>
+        <span class="history-meta" id="matchMethodText">辞書一致</span>
+      </div>
+      <div class="note-box" id="sireNote">コース傾向と血統適性を反映します。</div>
+    </section>
+
+    <!-- 2. オッズ帯 -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">2. オッズ帯（1倍台を細分化）</h2>
+        <span class="pts-tag" id="tagOdds">0 / 15点</span>
+      </div>
+      <div class="seg-group seg-6" id="oddsGroup">
+        <button class="seg-btn" data-odds="1.0-1.4" type="button">1.0〜1.4倍<br><span class="history-meta">鉄板軸帯</span></button>
+        <button class="seg-btn" data-odds="1.5-1.9" type="button">1.5〜1.9倍<br><span class="history-meta">上位人気帯</span></button>
+        <button class="seg-btn" data-odds="2.0-2.9" type="button">2.0〜2.9倍<br><span class="history-meta">主力対抗帯</span></button>
+        <button class="seg-btn" data-odds="3.0-3.9" type="button">3.0〜3.9倍<br><span class="history-meta">中穴・相手</span></button>
+        <button class="seg-btn" data-odds="4.0-5.9" type="button">4.0〜5.9倍<br><span class="history-meta">穴寄り</span></button>
+        <button class="seg-btn" data-odds="6.0+" type="button">6.0倍以上<br><span class="history-meta">波乱狙い</span></button>
+      </div>
+      <div class="note-box" id="oddsNote">1.0〜1.4倍と1.5〜1.9倍を分けて信頼度を評価します。</div>
+    </section>
+
+    <!-- 3. 過去3走（着順 × 着差3択 × 馬場状態） -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">3. 過去3走（着順 × 着差3択 × 馬場状態）</h2>
+        <span class="pts-tag" id="tagPast">0 / 30点</span>
+      </div>
+      <div id="pastRacesContainer"></div>
+      <div class="note-box">複勝圏（1〜3着）の安定感と、着差・馬場状態の一致度を重視して評価します（1.0は1.0秒以上）。</div>
+    </section>
+
+    <!-- 4. 脚質・位置取り（自動判定） -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">4. 脚質・位置取り（自動判定）</h2>
+        <span class="pts-tag" id="tagStyle">0 / 20点</span>
+      </div>
+      <label>近走のレース運び（立ち回りイメージ）</label>
+      <div class="seg-group seg-4" id="patternGroup">
+        <button class="seg-btn" data-pat="front_stick" type="button">前め粘り<br><span class="history-meta">逃げ・先行</span></button>
+        <button class="seg-btn" data-pat="stalk_good" type="button">好位差し<br><span class="history-meta">中団前め</span></button>
+        <button class="seg-btn" data-pat="closer" type="button">差し・追込<br><span class="history-meta">後方待機</span></button>
+        <button class="seg-btn" data-pat="erratic" type="button">位置不定<br><span class="history-meta">ムラあり</span></button>
+      </div>
+      <div class="auto-box" id="autoStyleBox">
+        <div class="auto-title" id="autoStyleTitle">自動判定：先行・好位型</div>
+        <div id="autoStyleDesc">競馬場バイアス・馬場状態・近走内容から複勝圏の安定感を自動判定します。</div>
+      </div>
+    </section>
+
+    <!-- 5. 枠順 ＋ 頭数（3択） -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">5. 枠順 ＋ 頭数（3択）</h2>
+        <span class="pts-tag" id="tagGate">0 / 10点</span>
+      </div>
+      <div class="field-grid">
+        <div>
+          <label>枠順ポジション</label>
+          <div class="seg-group seg-3" id="gateGroup">
+            <button class="seg-btn" data-gate="inner" type="button">内枠</button>
+            <button class="seg-btn" data-gate="mid" type="button">中枠</button>
+            <button class="seg-btn" data-gate="outer" type="button">外枠</button>
+          </div>
+        </div>
+        <div>
+          <label>出走頭数（3択）</label>
+          <div class="seg-group seg-3" id="fieldGroup">
+            <button class="seg-btn" data-field="small" type="button">少頭数<br><span class="history-meta">8頭以下</span></button>
+            <button class="seg-btn" data-field="mid" type="button">標準<br><span class="history-meta">9〜13頭</span></button>
+            <button class="seg-btn" data-field="large" type="button">多頭数<br><span class="history-meta">14頭以上</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- メモ＆履歴 -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">メモ・直近チェック履歴</h2>
+      </div>
+      <input type="text" id="memoInput" placeholder="例：京都11R 重馬場 軸候補 / 園田5R 先行馬チェック" />
+      <button class="btn-save" id="saveHistoryBtn" type="button">この判定を履歴に保存</button>
+      <div class="history-list" id="historyList" style="margin-top: 10px;"></div>
+    </section>
+  </div>
+
+  <script>
+    const VENUES = [
+      // 重点5場
+      { id: "kyoto", name: "京都（重点5場・JRA）", group: "重点5場", bias: "内〜中前め有利・平坦〜下り勝負", styleBonus: { front_stick: 3.0, stalk_good: 2.5, closer: 1.0, erratic: 0.0 }, gateBonus: { inner: 2.0, mid: 1.5, outer: 0.5 } },
+      { id: "nakayama", name: "中山（重点5場・JRA）", group: "重点5場", bias: "先行・好位粘り有利・急坂パワー", styleBonus: { front_stick: 3.5, stalk_good: 2.5, closer: 0.5, erratic: 0.0 }, gateBonus: { inner: 2.0, mid: 1.5, outer: 0.5 } },
+      { id: "tokyo", name: "東京（重点5場・JRA）", group: "重点5場", bias: "直線の持続力と位置取りバランス", styleBonus: { front_stick: 2.0, stalk_good: 3.0, closer: 2.0, erratic: 0.0 }, gateBonus: { inner: 1.5, mid: 2.0, outer: 1.5 } },
+      { id: "hanshin", name: "阪神（重点5場・JRA）", group: "重点5場", bias: "好位〜差し・坂越えの底力", styleBonus: { front_stick: 2.5, stalk_good: 3.0, closer: 1.5, erratic: 0.0 }, gateBonus: { inner: 1.5, mid: 2.0, outer: 1.0 } },
+      { id: "chukyo", name: "中京（重点5場・JRA）", group: "重点5場", bias: "タフな坂と先行力・持続力", styleBonus: { front_stick: 2.5, stalk_good: 2.5, closer: 1.5, erratic: 0.0 }, gateBonus: { inner: 1.5, mid: 2.0, outer: 1.0 } },
+      // その他JRA 5場
+      { id: "sapporo", name: "札幌（JRA）", group: "JRA他場", bias: "洋芝先行・パワー持続", styleBonus: { front_stick: 3.0, stalk_good: 2.5, closer: 1.0, erratic: 0.0 }, gateBonus: { inner: 1.5, mid: 1.5, outer: 1.5 } },
+      { id: "hakodate", name: "函館（JRA）", group: "JRA他場", bias: "小回り洋芝・前め有利", styleBonus: { front_stick: 3.5, stalk_good: 2.0, closer: 0.5, erratic: 0.0 }, gateBonus: { inner: 2.0, mid: 1.5, outer: 1.0 } },
+      { id: "niigata", name: "新潟（JRA）", group: "JRA他場", bias: "広いコース・末脚と好位", styleBonus: { front_stick: 1.5, stalk_good: 2.5, closer: 2.5, erratic: 0.0 }, gateBonus: { inner: 1.0, mid: 2.0, outer: 2.0 } },
+      { id: "fukushima", name: "福島（JRA）", group: "JRA他場", bias: "小回り先行・機動力重視", styleBonus: { front_stick: 3.5, stalk_good: 2.0, closer: 0.5, erratic: 0.0 }, gateBonus: { inner: 2.0, mid: 1.5, outer: 1.0 } },
+      { id: "kokura", name: "小倉（JRA）", group: "JRA他場", bias: "平坦小回り・先行力", styleBonus: { front_stick: 3.0, stalk_good: 2.5, closer: 1.0, erratic: 0.0 }, gateBonus: { inner: 2.0, mid: 1.5, outer: 1.0 } },
+      // 地方競馬 NAR 15場（血統対象外）
+      { id: "sonoda", name: "園田（NAR・地方）", group: "NAR地方", bias: "小回りダート・先行有利", styleBonus: { front_stick: 3.5, stalk_good: 2.0, closer: 0.5, erratic: 0.0 }, gateBonus: { inner: 2.0, mid: 1.5, outer: 1.0 } },
+      { id: "kanazawa", name: "金沢（NAR・地方）", group: "NAR地方", bias: "砂厚と先行位置取り", styleBonus: { front_stick: 3.5, stalk_good: 2.0, closer: 0.5, erratic: 0.0 }, gateBonus: { inner: 2.0, mid: 1.5, outer: 1.0 } },
+      { id: "ooi", name: "大井（NAR・地方）", group: "NAR地方", bias: "広い直線の差しと好位", styleBonus: { front_stick: 2.0, stalk_good: 3.0, closer: 2.0, erratic: 0.0 }, gateBonus: { inner: 1.5, mid: 2.0, outer: 1.5 } },
+      { id: "kawasaki", name: "川崎（NAR・地方）", group: "NAR地方", bias: "タイトコーナー・内先行", styleBonus: { front_stick: 3.5, stalk_good: 2.0, closer: 0.5, erratic: 0.0 }, gateBonus: { inner: 2.5, mid: 1.5, outer: 0.5 } },
+      { id: "funabashi", name: "船橋（NAR・地方）", group: "NAR地方", bias: "機動力と好位立ち回り", styleBonus: { front_stick: 3.0, stalk_good: 2.5, closer: 1.0, erratic: 0.0 }, gateBonus: { inner: 2.0, mid: 1.5, outer: 1.0 } },
+      { id: "urawa", name: "浦和（NAR・地方）", group: "NAR地方", bias: "超小回り・内前有利", styleBonus: { front_stick: 4.0, stalk_good: 1.5, closer: 0.5, erratic: 0.0 }, gateBonus: { inner: 2.5, mid: 1.5, outer: 0.5 } },
+      { id: "morioka", name: "盛岡（NAR・地方）", group: "NAR地方", bias: "起伏のあるコース・持続力", styleBonus: { front_stick: 2.5, stalk_good: 2.5, closer: 1.5, erratic: 0.0 }, gateBonus: { inner: 1.5, mid: 2.0, outer: 1.5 } },
+      { id: "mizusawa", name: "水沢（NAR・地方）", group: "NAR地方", bias: "小回りダート・先行力", styleBonus: { front_stick: 3.5, stalk_good: 2.0, closer: 0.5, erratic: 0.0 }, gateBonus: { inner: 2.0, mid: 1.5, outer: 1.0 } },
+      { id: "kasamatsu", name: "笠松（NAR・地方）", group: "NAR地方", bias: "小回り先行・立ち回り", styleBonus: { front_stick: 3.5, stalk_good: 2.0, closer: 0.5, erratic: 0.0 }, gateBonus: { inner: 2.0, mid: 1.5, outer: 1.0 } },
+      { id: "nagoya", name: "名古屋（NAR・地方）", group: "NAR地方", bias: "好位〜先行の安定感", styleBonus: { front_stick: 3.0, stalk_good: 2.5, closer: 1.0, erratic: 0.0 }, gateBonus: { inner: 2.0, mid: 1.5, outer: 1.0 } },
+      { id: "himeji", name: "姫路（NAR・地方）", group: "NAR地方", bias: "小回りダート・先行粘り", styleBonus: { front_stick: 3.5, stalk_good: 2.0, closer: 0.5, erratic: 0.0 }, gateBonus: { inner: 2.0, mid: 1.5, outer: 1.0 } },
+      { id: "kochi", name: "高知（NAR・地方）", group: "NAR地方", bias: "タフな馬場・先行とパワー", styleBonus: { front_stick: 3.0, stalk_good: 2.5, closer: 1.0, erratic: 0.0 }, gateBonus: { inner: 2.0, mid: 1.5, outer: 1.0 } },
+      { id: "saga", name: "佐賀（NAR・地方）", group: "NAR地方", bias: "小回り先行・スピード", styleBonus: { front_stick: 3.5, stalk_good: 2.0, closer: 0.5, erratic: 0.0 }, gateBonus: { inner: 2.0, mid: 1.5, outer: 1.0 } },
+      { id: "obihiro", name: "帯広（ばんえい・NAR）", group: "NAR地方", bias: "障害越えと重量耐性", styleBonus: { front_stick: 2.5, stalk_good: 2.5, closer: 1.5, erratic: 0.0 }, gateBonus: { inner: 1.5, mid: 2.0, outer: 1.5 } },
+      { id: "mombetsu", name: "門別（NAR・地方）", group: "NAR地方", bias: "スピードと先行力", styleBonus: { front_stick: 3.0, stalk_good: 2.5, closer: 1.0, erratic: 0.0 }, gateBonus: { inner: 1.5, mid: 2.0, outer: 1.5 } }
+    ];
+
+    const FAMILIES = {
+      sunday_main: {
+        id: "sunday_main",
+        label: "サンデー系・主流",
+        base: 18,
+        venueBoost: { kyoto: 3, tokyo: 3, hanshin: 2, nakayama: 1, chukyo: 1 },
+        goingBonus: { good: 1.5, yielding: 0.5, heavy: -0.5 },
+        note: "日本の主流血統。良馬場の切れ・持続力やコース適性で安定。"
+      },
+      us_power: {
+        id: "us_power",
+        label: "米国型・ミスプロ系",
+        base: 17.5,
+        venueBoost: { nakayama: 3, tokyo: 2, chukyo: 2, hanshin: 2, kyoto: 1 },
+        goingBonus: { good: 1.0, yielding: 1.5, heavy: 1.5 },
+        note: "スピードとパワー・ダート適性。稍重〜重馬場や先行力とも好相性。"
+      },
+      eu_tough: {
+        id: "eu_tough",
+        label: "欧州型・ノーザンダンサー系",
+        base: 16.5,
+        venueBoost: { nakayama: 3, hanshin: 3, chukyo: 2, kyoto: 2, tokyo: 1 },
+        goingBonus: { good: -0.5, yielding: 1.5, heavy: 3.0 },
+        note: "タフな馬場・急坂・持続力型。道悪（稍重〜重・不良）で評価アップ。"
+      },
+      roberto_niche: {
+        id: "roberto_niche",
+        label: "ロベルト系・その他ニッチ血統",
+        base: 16,
+        venueBoost: { nakayama: 3, chukyo: 2, hanshin: 2, kyoto: 1, tokyo: 0 },
+        goingBonus: { good: 0.0, yielding: 1.0, heavy: 2.0 },
+        note: "パワー・スタミナ・特殊条件のコース適性で浮上しやすい系統。"
+      }
+    };
+
+    const SIRE_DICTIONARY = {
+      "キズナ": "sunday_main",
+      "エピファネイア": "sunday_main",
+      "ドゥラメンテ": "sunday_main",
+      "ハーツクライ": "sunday_main",
+      "オルフェーヴル": "sunday_main",
+      "ゴールドシップ": "sunday_main",
+      "ディープインパクト": "sunday_main",
+      "キタサンブラック": "sunday_main",
+      "イクイノックス": "sunday_main",
+      "コントレイル": "sunday_main",
+      "サトノダイヤモンド": "sunday_main",
+      "ルーラーシップ": "sunday_main",
+      "リアルスティール": "sunday_main",
+      "スワーヴリチャード": "sunday_main",
+      "レイデオロ": "sunday_main",
+      "モーリス": "sunday_main",
+      "ダイワメジャー": "sunday_main",
+      "ジャスタウェイ": "sunday_main",
+      "シルバーステート": "sunday_main",
+      "ブラックタイド": "sunday_main",
+      "ステイゴールド": "sunday_main",
+      "マンハッタンカフェ": "sunday_main",
+      "ネオユニヴァース": "sunday_main",
+      "ゼンノロブロイ": "sunday_main",
+      "ドレフォン": "us_power",
+      "ヘニーヒューズ": "us_power",
+      "シニスターミニスター": "us_power",
+      "ロードカナロア": "us_power",
+      "キングカメハメハ": "us_power",
+      "パイロ": "us_power",
+      "マインドユアビスケッツ": "us_power",
+      "アジアエクスプレス": "us_power",
+      "コパノリッキー": "us_power",
+      "ホッコータルマエ": "us_power",
+      "カレンブラックヒル": "us_power",
+      "イスラボニータ": "us_power",
+      "アメリカンファラオ": "us_power",
+      "マクフィ": "us_power",
+      "シャンハイボビー": "us_power",
+      "アニマルキングダム": "us_power",
+      "サウスヴィグラス": "us_power",
+      "フリオーソ": "us_power",
+      "エスポワールシチー": "us_power",
+      "スマートファルコン": "us_power",
+      "ハービンジャー": "eu_tough",
+      "ディープブリランテ": "eu_tough",
+      "ブラックキャビア": "eu_tough",
+      "フランケル": "eu_tough",
+      "ガリレオ": "eu_tough",
+      "ドーンアプローチ": "eu_tough",
+      "バゴ": "eu_tough",
+      "ワークフォース": "eu_tough",
+      "ノヴェリスト": "eu_tough",
+      "エイシンフラッシュ": "eu_tough",
+      "クロフネ": "eu_tough",
+      "ヴァーミリアン": "eu_tough",
+      "ベルシャザール": "eu_tough",
+      "ダノンバラード": "eu_tough",
+      "ミッキーアイル": "eu_tough",
+      "スクリーンヒーロー": "roberto_niche",
+      "モーリスロベルト": "roberto_niche",
+      "エピカリス": "roberto_niche",
+      "シンボリクリスエス": "roberto_niche",
+      "グラスワンダー": "roberto_niche",
+      "タニノギムレット": "roberto_niche",
+      "ウインバリアシオン": "roberto_niche",
+      "ゴールドアクター": "roberto_niche",
+      "サウンズオブアース": "roberto_niche",
+      "ナカヤマフェスタ": "roberto_niche",
+      "フェノーメノ": "roberto_niche",
+      "トーセンジョーダン": "roberto_niche",
+      "アドマイヤムーン": "roberto_niche",
+      "メイショウサムソン": "roberto_niche"
+    };
+
+    function normalizeSireName(raw) {
+      return (raw || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[\s　・･\-‐‑‒–—―／/()（）]/g, "");
+    }
+
+    function detectSireFamily(rawName) {
+      const cleaned = (rawName || "").trim();
+      const norm = normalizeSireName(cleaned);
+
+      if (!norm) {
+        return { familyId: "sunday_main", method: "未入力（既定：サンデー系・主流）" };
+      }
+
+      if (SIRE_DICTIONARY[cleaned]) {
+        return { familyId: SIRE_DICTIONARY[cleaned], method: "辞書完全一致" };
+      }
+
+      for (const [dictName, famId] of Object.entries(SIRE_DICTIONARY)) {
+        if (normalizeSireName(dictName) === norm) {
+          return { familyId: famId, method: "表記ゆれ一致" };
+        }
+      }
+
+      for (const [dictName, famId] of Object.entries(SIRE_DICTIONARY)) {
+        const dNorm = normalizeSireName(dictName);
+        if (norm.length >= 2 && (norm.includes(dNorm) || dNorm.includes(norm))) {
+          return { familyId: famId, method: `辞書近似（${dictName}）` };
+        }
+      }
+
+      if (/ファラオ|ミニスター|ヒューズ|ダート|砂|キング|ビスケッツ|リッキー|タルマエ|ファルコン|シチー|ボビー|ヴィグラス|フリオーソ/.test(norm)) {
+        return { familyId: "us_power", method: "特徴ワード推測（米国・ダート寄り）" };
+      }
+      if (/ハービン|ブリランテ|フランケル|ガリレオ|フラッシュ|クロフネ|ヴァーミリアン|バゴ|ワークフォース|ノヴェリスト|ダンサー|欧州/.test(norm)) {
+        return { familyId: "eu_tough", method: "特徴ワード推測（欧州・タフ寄り）" };
+      }
+      if (/スクリーン|クリスエス|グラス|ギムレット|サムソン|フェスタ|バリアシオン|ロベルト|ニッチ|マイナー/.test(norm)) {
+        return { familyId: "roberto_niche", method: "特徴ワード推測（ロベルト・ニッチ寄り）" };
+      }
+      if (/キズナ|エピファネイア|ドゥラメンテ|ディープ|ハーツ|オルフェ|ゴールド|キタサン|イクイノックス|コントレイル|ステイ|サンデー/.test(norm)) {
+        return { familyId: "sunday_main", method: "特徴ワード推測（サンデー系寄り）" };
+      }
+
+      return { familyId: "roberto_niche", method: "未登録馬のためニッチ・その他に自動分類" };
+    }
+
+    // 着順 × 着差3択の基準点（複勝狙いの実態に合わせて引き上げ・1走最大10点、3走合計30点満点）
+    const RANK_DIFF_MATRIX = {
+      "1": { nose: 9.0, mid: 9.8, big: 10.0 },
+      "2": { nose: 9.2, mid: 8.5, big: 7.5 },
+      "3": { nose: 8.5, mid: 7.8, big: 6.5 },
+      "4+": { nose: 6.5, mid: 4.8, big: 1.5 }
+    };
+
+    const GOING_LABEL = {
+      good: "良",
+      yielding: "稍重",
+      heavy: "重・不良"
+    };
+
+    const ODDS_CONFIG = {
+      "1.0-1.4": { pts: 15, desc: "1.0〜1.4倍：単勝・複勝ともに最上位の支持。大崩れリスクが低い軸帯。" },
+      "1.5-1.9": { pts: 13.5, desc: "1.5〜1.9倍：1倍台後半。堅実さはあるが展開や相手関係次第で取りこぼしも。" },
+      "2.0-2.9": { pts: 11.5, desc: "2.0〜2.9倍：上位人気の一角。複勝圏の安定度と妙味のバランス帯。" },
+      "3.0-3.9": { pts: 9.5, desc: "3.0〜3.9倍：中穴〜相手候補。近走内容やコース適性が噛み合えば狙い目。" },
+      "4.0-5.9": { pts: 7.0, desc: "4.0〜5.9倍：やや穴寄り。複勝軸としては波乱度を確認したい水準。" },
+      "6.0+": { pts: 4.5, desc: "6.0倍以上：高配当ゾーン。信頼度より妙味寄りの評価。" }
+    };
+
+    const FIELD_BONUS = {
+      small: 3.0,
+      mid: 1.5,
+      large: 0.0
+    };
+
+    const STORAGE_KEY = "hukusyo_checker_state_v5";
+    const HISTORY_KEY = "hukusyo_checker_history_v5";
+
+    const defaultState = {
+      venueId: "kyoto",
+      going: "good",
+      sireName: "キズナ",
+      familyOverride: "auto",
+      odds: "1.5-1.9",
+      past: [
+        { rank: "2", diff: "nose", going: "good" },
+        { rank: "1", diff: "mid", going: "good" },
+        { rank: "3", diff: "mid", going: "yielding" }
+      ],
+      pattern: "stalk_good",
+      gate: "mid",
+      field: "mid",
+      memo: ""
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        const past = Array.isArray(parsed.past) && parsed.past.length === 3
+          ? parsed.past.map((p, i) => ({
+              rank: p.rank || defaultState.past[i].rank,
+              diff: p.diff || defaultState.past[i].diff,
+              going: p.going || defaultState.past[i].going
+            }))
+          : structuredClone(defaultState.past);
+        return {
+          ...structuredClone(defaultState),
+          ...parsed,
+          past
+        };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+    }
+
+    function initSelects() {
+      const venueSelect = document.getElementById("venueSelect");
+      const datalist = document.getElementById("sireSuggestions");
+
+      const groups = ["重点5場", "JRA他場", "NAR地方"];
+      groups.forEach((g) => {
+        const og = document.createElement("optgroup");
+        og.label = g;
+        VENUES.filter((v) => v.group === g).forEach((v) => {
+          const opt = document.createElement("option");
+          opt.value = v.id;
+          opt.textContent = v.name;
+          og.appendChild(opt);
+        });
+        venueSelect.appendChild(og);
+      });
+
+      Object.keys(SIRE_DICTIONARY).forEach((name) => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        datalist.appendChild(opt);
+      });
+
+      venueSelect.value = state.venueId;
+      document.getElementById("sireInput").value = state.sireName || "";
+      document.getElementById("familyOverrideSelect").value = state.familyOverride || "auto";
+    }
+
+    function calcPastRacePts(race, currentGoing) {
+      let pts = RANK_DIFF_MATRIX[race.rank]?.[race.diff] ?? 5;
+      const isGoodRank = race.rank === "1" || race.rank === "2" || race.rank === "3";
+
+      if (race.going === currentGoing) {
+        pts += isGoodRank ? 0.5 : 0.2;
+      } else if (currentGoing === "heavy" && race.going === "heavy" && isGoodRank) {
+        pts += 0.5;
+      }
+
+      return Math.min(10, Math.max(0, Math.round(pts * 10) / 10));
+    }
+
+    function renderPastRaces() {
+      const container = document.getElementById("pastRacesContainer");
+      container.innerHTML = "";
+      const labels = ["前走（1走前）", "2走前", "3走前"];
+      const ranks = [
+        { v: "1", t: "1着" },
+        { v: "2", t: "2着" },
+        { v: "3", t: "3着" },
+        { v: "4+", t: "4着以下" }
+      ];
+      const diffs = [
+        { v: "nose", t: "ハナクビ" },
+        { v: "mid", t: "〜0.9" },
+        { v: "big", t: "1.0" }
+      ];
+      const goings = [
+        { v: "good", t: "良" },
+        { v: "yielding", t: "稍重" },
+        { v: "heavy", t: "重・不良" }
+      ];
+
+      state.past.forEach((item, idx) => {
+        const pts = calcPastRacePts(item, state.going);
+        const row = document.createElement("div");
+        row.className = "race-row";
+        row.innerHTML = `
+          <div class="race-row-top">
+            <span>${labels[idx]}</span>
+            <span class="race-sub-pts">${pts.toFixed(1)} / 10点</span>
+          </div>
+          <div class="race-controls-3">
+            <div>
+              <label>着順</label>
+              <select data-past-idx="${idx}" data-past-field="rank">
+                ${ranks.map((r) => `<option value="${r.v}" ${item.rank === r.v ? "selected" : ""}>${r.t}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label>着差（3択）</label>
+              <select data-past-idx="${idx}" data-past-field="diff">
+                ${diffs.map((d) => `<option value="${d.v}" ${item.diff === d.v ? "selected" : ""}>${d.t}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label>馬場状態</label>
+              <select data-past-idx="${idx}" data-past-field="going">
+                ${goings.map((g) => `<option value="${g.v}" ${item.going === g.v ? "selected" : ""}>${g.t}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+
+      container.querySelectorAll("select").forEach((sel) => {
+        sel.addEventListener("change", (e) => {
+          const idx = Number(e.target.dataset.pastIdx);
+          const field = e.target.dataset.pastField;
+          state.past[idx][field] = e.target.value;
+          updateAll();
+        });
+      });
+    }
+
+    function syncSegButtons(groupId, attr, value) {
+      document.querySelectorAll(`#${groupId} .seg-btn`).forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset[attr] === value);
+      });
+    }
+
+    function calcScores() {
+      const venue = VENUES.find((v) => v.id === state.venueId) || VENUES[0];
+      const isNar = venue.group === "NAR地方";
+
+      const autoRes = detectSireFamily(state.sireName);
+      const effectiveFamilyId = state.familyOverride && state.familyOverride !== "auto"
+        ? state.familyOverride
+        : autoRes.familyId;
+      const family = FAMILIES[effectiveFamilyId] || FAMILIES.sunday_main;
+      const methodLabel = state.familyOverride && state.familyOverride !== "auto"
+        ? `手動上書き（自動：${FAMILIES[autoRes.familyId]?.label}）`
+        : autoRes.method;
+
+      const pastPts = state.past.reduce((sum, r) => sum + calcPastRacePts(r, state.going), 0);
+
+      let sirePts = 0;
+      let boost = 0;
+      let goingSireBonus = 0;
+      if (!isNar) {
+        boost = family.venueBoost[venue.id] || 0;
+        goingSireBonus = family.goingBonus[state.going] || 0;
+        sirePts = Math.min(25, Math.max(0, family.base + boost + goingSireBonus));
+      }
+
+      const basePattern = {
+        front_stick: 16.0,
+        stalk_good: 16.0,
+        closer: 14.5,
+        erratic: 12.0
+      }[state.pattern] ?? 14.0;
+      const vStyle = venue.styleBonus[state.pattern] ?? 1.0;
+      let goingStyleAdj = 0;
+      if (state.going === "heavy") {
+        if (state.pattern === "front_stick") goingStyleAdj = 0.5;
+        if (state.pattern === "closer") goingStyleAdj = -0.5;
+      }
+      const stylePts = Math.min(20, Math.max(0, basePattern + vStyle + goingStyleAdj));
+
+      const oddsInfo = ODDS_CONFIG[state.odds] || ODDS_CONFIG["1.5-1.9"];
+      const oddsPts = oddsInfo.pts;
+
+      const vGate = venue.gateBonus[state.gate] ?? 1.5;
+      let goingGateAdj = 0;
+      if (state.going !== "good" && state.gate === "inner") {
+        goingGateAdj = 0.5;
+      }
+      const gateBase = 4.0 + vGate + goingGateAdj;
+      const fieldPts = FIELD_BONUS[state.field] ?? 1.5;
+      const gateTotalPts = Math.min(10, Math.max(0, gateBase + fieldPts));
+
+      const total = Math.round((pastPts + sirePts + stylePts + oddsPts + gateTotalPts) * 10) / 10;
+
+      return {
+        venue,
+        family,
+        methodLabel,
+        isNar,
+        boost,
+        goingSireBonus,
+        oddsInfo,
+        pastPts: Math.round(pastPts * 10) / 10,
+        sirePts: Math.round(sirePts * 10) / 10,
+        stylePts: Math.round(stylePts * 10) / 10,
+        oddsPts: Math.round(oddsPts * 10) / 10,
+        gateTotalPts: Math.round(gateTotalPts * 10) / 10,
+        total
+      };
+    }
+
+    function updateAll() {
+      saveState();
+      renderPastRaces();
+      syncSegButtons("goingGroup", "going", state.going);
+      syncSegButtons("oddsGroup", "odds", state.odds);
+      syncSegButtons("patternGroup", "pat", state.pattern);
+      syncSegButtons("gateGroup", "gate", state.gate);
+      syncSegButtons("fieldGroup", "field", state.field);
+      document.getElementById("memoInput").value = state.memo || "";
+
+      const res = calcScores();
+
+      document.getElementById("totalScore").textContent = res.total.toFixed(1).replace(/\.0$/, "");
+      document.getElementById("meterFill").style.width = `${Math.min(100, Math.max(0, res.total))}%`;
+
+      document.getElementById("ptPast").textContent = `${res.pastPts}/30`;
+      document.getElementById("ptSire").textContent = res.isNar ? "対象外" : `${res.sirePts}/25`;
+      document.getElementById("ptStyle").textContent = `${res.stylePts}/20`;
+      document.getElementById("ptOdds").textContent = `${res.oddsPts}/15`;
+      document.getElementById("ptGate").textContent = `${res.gateTotalPts}/10`;
+
+      document.getElementById("tagPast").textContent = `${res.pastPts} / 30点`;
+      document.getElementById("tagSire").textContent = res.isNar ? "地方：血統なし" : `${res.sirePts} / 25点`;
+      document.getElementById("tagStyle").textContent = `${res.stylePts} / 20点`;
+      document.getElementById("tagOdds").textContent = `${res.oddsPts} / 15点`;
+      document.getElementById("tagGate").textContent = `${res.gateTotalPts} / 10点`;
+
+      const sireInput = document.getElementById("sireInput");
+      const famOverride = document.getElementById("familyOverrideSelect");
+      sireInput.disabled = res.isNar;
+      famOverride.disabled = res.isNar;
+
+      document.getElementById("detectedFamilyPill").textContent = res.isNar
+        ? "NAR地方：血統評価なし"
+        : `自動判定：${res.family.label}`;
+      document.getElementById("matchMethodText").textContent = res.isNar ? "対象外" : res.methodLabel;
+
+      const badge = document.getElementById("rankBadge");
+      const verdict = document.getElementById("verdictText");
+      badge.className = "rank-badge";
+
+      if (res.total >= 70) {
+        badge.classList.add("rank-s");
+        badge.textContent = "高信頼軸";
+        verdict.textContent = "近走内容・馬場適性・立ち回りの噛み合いが良く、複勝軸として有力水準です。";
+      } else if (res.total >= 55) {
+        badge.classList.add("rank-a");
+        badge.textContent = "有力候補";
+        verdict.textContent = "崩れにくさが見込める水準です。相手関係や当日の流れもあわせて確認しましょう。";
+      } else if (res.total >= 40) {
+        badge.classList.add("rank-b");
+        badge.textContent = "押さえ・慎重";
+        verdict.textContent = "標準〜やや慎重に見たい水準です。着差や馬場状態の変化を再確認してください。";
+      } else {
+        badge.classList.add("rank-c");
+        badge.textContent = "要警戒";
+        verdict.textContent = "大敗や適性ズレなどのマイナス要素が目立ちます。過信は禁物です。";
+      }
+
+      const goingName = GOING_LABEL[state.going] || "良";
+      if (res.isNar) {
+        document.getElementById("sireNote").innerHTML = `<span class="disabled-hint">NAR地方のため血統評価は適用しません（0点扱い）。</span> コース傾向：${res.venue.bias} ｜ 今回馬場：${goingName}`;
+      } else {
+        document.getElementById("sireNote").textContent = `${res.family.note}（コース補正 ${res.boost >= 0 ? "+" : ""}${res.boost} / 馬場${goingName} ${res.goingSireBonus >= 0 ? "+" : ""}${res.goingSireBonus}）｜ コース傾向：${res.venue.bias}`;
+      }
+
+      document.getElementById("oddsNote").textContent = res.oddsInfo.desc;
+
+      const patNames = {
+        front_stick: "前め粘り型（逃げ・先行）",
+        stalk_good: "好位差し型（中団前め）",
+        closer: "差し・追込型（後方待機）",
+        erratic: "位置不定・ムラ型"
+      };
+      document.getElementById("autoStyleTitle").textContent = `自動判定：${patNames[state.pattern]}（今回馬場：${goingName}）`;
+      document.getElementById("autoStyleDesc").textContent = `${res.venue.name}の傾向（${res.venue.bias}）と馬場状態「${goingName}」を踏まえて判定しています。`;
+    }
+
+    function renderHistory() {
+      const list = document.getElementById("historyList");
+      let items = [];
+      try {
+        items = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      } catch {}
+
+      if (!items.length) {
+        list.innerHTML = `<div class="history-meta">保存された履歴はまだありません。</div>`;
+        return;
+      }
+
+      list.innerHTML = items.map((h) => `
+        <div class="history-item">
+          <div>
+            <div class="history-main">${h.memo || h.venueName} — ${h.score}点</div>
+            <div class="history-meta">${h.venueName} / ${h.sireSummary} / ${h.goingLabel} / ${h.odds}倍</div>
+          </div>
+          <div class="history-meta">${h.time}</div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("venueSelect").addEventListener("change", (e) => {
+      state.venueId = e.target.value;
+      updateAll();
+    });
+
+    document.getElementById("sireInput").addEventListener("input", (e) => {
+      state.sireName = e.target.value;
+      updateAll();
+    });
+
+    document.getElementById("familyOverrideSelect").addEventListener("change", (e) => {
+      state.familyOverride = e.target.value;
+      updateAll();
+    });
+
+    document.querySelectorAll("#goingGroup .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.going = btn.dataset.going;
+        updateAll();
+      });
+    });
+
+    document.querySelectorAll("#oddsGroup .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.odds = btn.dataset.odds;
+        updateAll();
+      });
+    });
+
+    document.querySelectorAll("#patternGroup .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.pattern = btn.dataset.pat;
+        updateAll();
+      });
+    });
+
+    document.querySelectorAll("#gateGroup .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.gate = btn.dataset.gate;
+        updateAll();
+      });
+    });
+
+    document.querySelectorAll("#fieldGroup .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.field = btn.dataset.field;
+        updateAll();
+      });
+    });
+
+    document.getElementById("memoInput").addEventListener("input", (e) => {
+      state.memo = e.target.value;
+      saveState();
+    });
+
+    document.getElementById("saveHistoryBtn").addEventListener("click", () => {
+      const res = calcScores();
+      let items = [];
+      try {
+        items = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      } catch {}
+
+      const now = new Date();
+      const timeStr = `${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+
+      const sireSummary = res.isNar
+        ? "地方血統なし"
+        : `${state.sireName || "未入力"}（${res.family.label}）`;
+
+      items.unshift({
+        memo: state.memo.trim(),
+        venueName: res.venue.name,
+        sireSummary,
+        goingLabel: GOING_LABEL[state.going] || "良",
+        odds: state.odds,
+        score: res.total,
+        time: timeStr
+      });
+      items = items.slice(0, 12);
+
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(items));
+      } catch {}
+      renderHistory();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state = structuredClone(defaultState);
+      document.getElementById("venueSelect").value = state.venueId;
+      document.getElementById("sireInput").value = state.sireName;
+      document.getElementById("familyOverrideSelect").value = state.familyOverride;
+      updateAll();
+    });
+
+    initSelects();
+    updateAll();
+    renderHistory();
+  </script>
+</body>
+</html>
