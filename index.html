@@ -77,6 +77,7 @@
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+      touch-action: manipulation;
     }
 
     .btn-ghost:active {
@@ -303,6 +304,12 @@
       cursor: pointer;
       text-align: center;
       line-height: 1.25;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    .seg-btn * {
+      pointer-events: none;
     }
 
     .seg-btn.active {
@@ -432,6 +439,7 @@
       font-weight: 900;
       cursor: pointer;
       margin-top: 8px;
+      touch-action: manipulation;
     }
 
     .btn-save:active {
@@ -622,19 +630,16 @@
 
   <script>
     const VENUES = [
-      // 重点5場
       { id: "kyoto", name: "京都（重点5場・JRA）", group: "重点5場", frontBias: true, bias: "内〜中前め有利・平坦〜下り勝負", styleBonus: { front_stick: 2.0, stalk_good: 2.0, closer: 0.0, erratic: -1.5 }, gateBonus: { inner: 1.5, mid: 1.0, outer: 0.0 } },
       { id: "nakayama", name: "中山（重点5場・JRA）", group: "重点5場", frontBias: true, bias: "先行・好位粘り有利・急坂パワー", styleBonus: { front_stick: 2.5, stalk_good: 1.5, closer: -1.0, erratic: -2.0 }, gateBonus: { inner: 1.5, mid: 1.0, outer: -0.5 } },
       { id: "tokyo", name: "東京（重点5場・JRA）", group: "重点5場", frontBias: false, bias: "直線の持続力と位置取りバランス", styleBonus: { front_stick: 1.5, stalk_good: 2.0, closer: 1.0, erratic: -1.0 }, gateBonus: { inner: 1.0, mid: 1.5, outer: 1.0 } },
       { id: "hanshin", name: "阪神（重点5場・JRA）", group: "重点5場", frontBias: false, bias: "好位〜差し・坂越えの底力", styleBonus: { front_stick: 1.5, stalk_good: 2.0, closer: 0.5, erratic: -1.0 }, gateBonus: { inner: 1.0, mid: 1.5, outer: 0.5 } },
       { id: "chukyo", name: "中京（重点5場・JRA）", group: "重点5場", frontBias: false, bias: "タフな坂と先行力・持続力", styleBonus: { front_stick: 2.0, stalk_good: 1.5, closer: 0.5, erratic: -1.0 }, gateBonus: { inner: 1.0, mid: 1.5, outer: 0.5 } },
-      // その他JRA 5場
       { id: "sapporo", name: "札幌（JRA）", group: "JRA他場", frontBias: true, bias: "洋芝先行・パワー持続", styleBonus: { front_stick: 2.0, stalk_good: 1.5, closer: 0.0, erratic: -1.5 }, gateBonus: { inner: 1.0, mid: 1.0, outer: 1.0 } },
       { id: "hakodate", name: "函館（JRA）", group: "JRA他場", frontBias: true, bias: "小回り洋芝・前め有利", styleBonus: { front_stick: 2.5, stalk_good: 1.5, closer: -1.0, erratic: -2.0 }, gateBonus: { inner: 1.5, mid: 1.0, outer: 0.5 } },
       { id: "niigata", name: "新潟（JRA）", group: "JRA他場", frontBias: false, bias: "広いコース・末脚と好位", styleBonus: { front_stick: 1.0, stalk_good: 2.0, closer: 1.5, erratic: -1.0 }, gateBonus: { inner: 0.5, mid: 1.5, outer: 1.5 } },
       { id: "fukushima", name: "福島（JRA）", group: "JRA他場", frontBias: true, bias: "小回り先行・機動力重視", styleBonus: { front_stick: 2.5, stalk_good: 1.5, closer: -1.0, erratic: -2.0 }, gateBonus: { inner: 1.5, mid: 1.0, outer: 0.5 } },
       { id: "kokura", name: "小倉（JRA）", group: "JRA他場", frontBias: true, bias: "平坦小回り・先行力", styleBonus: { front_stick: 2.0, stalk_good: 1.5, closer: 0.0, erratic: -1.5 }, gateBonus: { inner: 1.5, mid: 1.0, outer: 0.5 } },
-      // 地方競馬 NAR 15場
       { id: "sonoda", name: "園田（NAR・地方）", group: "NAR地方", frontBias: true, bias: "小回りダート・先行有利", styleBonus: { front_stick: 2.5, stalk_good: 1.5, closer: -1.5, erratic: -2.5 }, gateBonus: { inner: 1.5, mid: 1.0, outer: 0.0 } },
       { id: "kanazawa", name: "金沢（NAR・地方）", group: "NAR地方", frontBias: true, bias: "砂厚と先行位置取り", styleBonus: { front_stick: 2.5, stalk_good: 1.5, closer: -1.5, erratic: -2.5 }, gateBonus: { inner: 1.5, mid: 1.0, outer: 0.0 } },
       { id: "ooi", name: "大井（NAR・地方）", group: "NAR地方", frontBias: false, bias: "広い直線の差しと好位", styleBonus: { front_stick: 1.5, stalk_good: 2.0, closer: 1.0, erratic: -1.5 }, gateBonus: { inner: 1.0, mid: 1.5, outer: 1.0 } },
@@ -732,7 +737,7 @@
       for (const [dictName, famId] of Object.entries(SIRE_DICTIONARY)) {
         const dNorm = normalizeSireName(dictName);
         if (norm.length >= 2 && (norm.includes(dNorm) || dNorm.includes(norm))) {
-          return { familyId: famId, method: `辞書近似（${dictName}）` };
+          return { familyId: famId, method: "辞書近似（" + dictName + "）" };
         }
       }
       if (/ファラオ|ミニスター|ヒューズ|ダート|キング|ビスケッツ|リッキー|タルマエ|ファルコン|シチー|ヴィグラス|フリオーソ/.test(norm)) {
@@ -747,7 +752,6 @@
       return { familyId: "roberto_niche", method: "未登録馬（ニッチ・その他分類）" };
     }
 
-    // 過去3走評価（25点満点：前走9点・2走前8点・3走前8点）
     const PAST_WEIGHTS = [9.0, 8.0, 8.0];
     const RANK_DIFF_RATIO = {
       "1": { nose: 0.92, mid: 0.98, big: 1.00 },
@@ -758,51 +762,54 @@
 
     const GOING_LABEL = { good: "良", yielding: "稍重", heavy: "重・不良" };
 
-    const STORAGE_KEY = "hukusyo_1x_checker_v1";
-    const HISTORY_KEY = "hukusyo_1x_history_v1";
+    const STORAGE_KEY = "hukusyo_1x_checker_v2";
+    const HISTORY_KEY = "hukusyo_1x_history_v2";
 
-    const defaultState = {
-      winOdds: "1.0-1.4",
-      raceClass: "proven",
-      venueId: "kyoto",
-      going: "good",
-      sireName: "キズナ",
-      familyOverride: "auto",
-      past: [
-        { rank: "2", diff: "nose", going: "good" },
-        { rank: "1", diff: "mid", going: "good" },
-        { rank: "3", diff: "mid", going: "good" }
-      ],
-      pattern: "front_stick",
-      gate: "inner",
-      field: "mid",
-      memo: ""
-    };
+    function createDefaultState() {
+      return {
+        winOdds: "1.0-1.4",
+        raceClass: "proven",
+        venueId: "kyoto",
+        going: "good",
+        sireName: "キズナ",
+        familyOverride: "auto",
+        past: [
+          { rank: "2", diff: "nose", going: "good" },
+          { rank: "1", diff: "mid", going: "good" },
+          { rank: "3", diff: "mid", going: "good" }
+        ],
+        pattern: "front_stick",
+        gate: "inner",
+        field: "mid",
+        memo: ""
+      };
+    }
 
     let state = loadState();
 
     function loadState() {
+      const def = createDefaultState();
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(defaultState);
+        if (!raw) return def;
         const parsed = JSON.parse(raw);
         const past = Array.isArray(parsed.past) && parsed.past.length === 3
           ? parsed.past.map((p, i) => ({
-              rank: p.rank || defaultState.past[i].rank,
-              diff: p.diff || defaultState.past[i].diff,
-              going: p.going || defaultState.past[i].going
+              rank: p.rank || def.past[i].rank,
+              diff: p.diff || def.past[i].diff,
+              going: p.going || def.past[i].going
             }))
-          : structuredClone(defaultState.past);
-        return { ...structuredClone(defaultState), ...parsed, past };
-      } catch {
-        return structuredClone(defaultState);
+          : def.past;
+        return Object.assign({}, def, parsed, { past: past });
+      } catch (e) {
+        return def;
       }
     }
 
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch {}
+      } catch (e) {}
     }
 
     function initSelects() {
@@ -833,7 +840,8 @@
 
     function calcPastRacePts(race, idx, currentGoing) {
       const maxPt = PAST_WEIGHTS[idx];
-      const ratio = RANK_DIFF_RATIO[race.rank]?.[race.diff] ?? 0.5;
+      const rankMap = RANK_DIFF_RATIO[race.rank];
+      const ratio = rankMap && rankMap[race.diff] !== undefined ? rankMap[race.diff] : 0.5;
       let pts = maxPt * ratio;
       const isGoodRank = race.rank === "1" || race.rank === "2" || race.rank === "3";
       if (race.going === currentGoing && isGoodRank) {
@@ -867,39 +875,38 @@
         const pts = calcPastRacePts(item, idx, state.going);
         const row = document.createElement("div");
         row.className = "race-row";
-        row.innerHTML = `
-          <div class="race-row-top">
-            <span>${labels[idx]}</span>
-            <span class="race-sub-pts">${pts.toFixed(1)} / ${PAST_WEIGHTS[idx]}点</span>
-          </div>
-          <div class="race-controls-3">
-            <div>
-              <label>着順</label>
-              <select data-past-idx="${idx}" data-past-field="rank">
-                ${ranks.map((r) => `<option value="${r.v}" ${item.rank === r.v ? "selected" : ""}>${r.t}</option>`).join("")}
-              </select>
-            </div>
-            <div>
-              <label>着差</label>
-              <select data-past-idx="${idx}" data-past-field="diff">
-                ${diffs.map((d) => `<option value="${d.v}" ${item.diff === d.v ? "selected" : ""}>${d.t}</option>`).join("")}
-              </select>
-            </div>
-            <div>
-              <label>馬場状態</label>
-              <select data-past-idx="${idx}" data-past-field="going">
-                ${goings.map((g) => `<option value="${g.v}" ${item.going === g.v ? "selected" : ""}>${g.t}</option>`).join("")}
-              </select>
-            </div>
-          </div>
-        `;
+        row.innerHTML =
+          '<div class="race-row-top">' +
+            '<span>' + labels[idx] + '</span>' +
+            '<span class="race-sub-pts">' + pts.toFixed(1) + ' / ' + PAST_WEIGHTS[idx] + '点</span>' +
+          '</div>' +
+          '<div class="race-controls-3">' +
+            '<div>' +
+              '<label>着順</label>' +
+              '<select data-past-idx="' + idx + '" data-past-field="rank">' +
+                ranks.map((r) => '<option value="' + r.v + '"' + (item.rank === r.v ? " selected" : "") + '>' + r.t + '</option>').join("") +
+              '</select>' +
+            '</div>' +
+            '<div>' +
+              '<label>着差</label>' +
+              '<select data-past-idx="' + idx + '" data-past-field="diff">' +
+                diffs.map((d) => '<option value="' + d.v + '"' + (item.diff === d.v ? " selected" : "") + '>' + d.t + '</option>').join("") +
+              '</select>' +
+            '</div>' +
+            '<div>' +
+              '<label>馬場状態</label>' +
+              '<select data-past-idx="' + idx + '" data-past-field="going">' +
+                goings.map((g) => '<option value="' + g.v + '"' + (item.going === g.v ? " selected" : "") + '>' + g.t + '</option>').join("") +
+              '</select>' +
+            '</div>' +
+          '</div>';
         container.appendChild(row);
       });
 
       container.querySelectorAll("select").forEach((sel) => {
         sel.addEventListener("change", (e) => {
-          const idx = Number(e.target.dataset.pastIdx);
-          const field = e.target.dataset.pastField;
+          const idx = Number(e.target.getAttribute("data-past-idx"));
+          const field = e.target.getAttribute("data-past-field");
           state.past[idx][field] = e.target.value;
           updateAll();
         });
@@ -907,8 +914,26 @@
     }
 
     function syncSegButtons(groupId, attr, value) {
-      document.querySelectorAll(`#${groupId} .seg-btn`).forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset[attr] === value);
+      const buttons = document.querySelectorAll("#" + groupId + " .seg-btn");
+      buttons.forEach((btn) => {
+        if (btn.getAttribute("data-" + attr) === value) {
+          btn.classList.add("active");
+        } else {
+          btn.classList.remove("active");
+        }
+      });
+    }
+
+    function bindSegGroup(groupId, attr, stateKey) {
+      const group = document.getElementById(groupId);
+      if (!group) return;
+      group.addEventListener("click", (e) => {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        const val = btn.getAttribute("data-" + attr);
+        if (!val) return;
+        state[stateKey] = val;
+        updateAll();
       });
     }
 
@@ -917,24 +942,21 @@
       const isNar = venue.group === "NAR地方";
       const risks = [];
 
-      // 1. 単勝オッズ（1倍台区分・20点満点）
       const oddsPts = state.winOdds === "1.0-1.4" ? 20.0 : 15.0;
       if (state.winOdds === "1.5-1.9") {
         risks.push("単勝1.5〜1.9倍帯（1倍台前半より取りこぼし注意）");
       }
 
-      // 2. クラス判定 (20点満点)
       const classPtsMap = {
         proven: 20.0,
         maiden_other: 14.0,
         promoted: 10.5
       };
-      const classPts = classPtsMap[state.raceClass] ?? 14.0;
+      const classPts = classPtsMap[state.raceClass] !== undefined ? classPtsMap[state.raceClass] : 14.0;
       if (state.raceClass === "promoted") {
         risks.push("昇級初戦（ペース激化で飛びやすい）");
       }
 
-      // 3. 過去3走 (25点満点)
       const pastPts = state.past.reduce((sum, r, idx) => sum + calcPastRacePts(r, idx, state.going), 0);
       const hasBigLoss = state.past.some((r) => r.diff === "big" && r.rank !== "1");
       const lastRaceFailed = state.past[0].rank === "4+";
@@ -945,17 +967,18 @@
         risks.push("着差1.0秒以上の敗戦歴あり");
       }
 
-      // 4. 脚質 × 枠 × 頭数 (20点満点)
-      const patBase = {
+      const patBaseMap = {
         front_stick: 14.0,
         stalk_good: 13.5,
         closer: 9.5,
         erratic: 7.0
-      }[state.pattern] ?? 11.0;
+      };
+      const patBase = patBaseMap[state.pattern] !== undefined ? patBaseMap[state.pattern] : 11.0;
 
-      const vStyle = venue.styleBonus[state.pattern] ?? 0;
-      const vGate = venue.gateBonus[state.gate] ?? 0;
-      const fieldPts = { small: 3.0, mid: 1.5, large: 0.0 }[state.field] ?? 1.5;
+      const vStyle = venue.styleBonus[state.pattern] !== undefined ? venue.styleBonus[state.pattern] : 0;
+      const vGate = venue.gateBonus[state.gate] !== undefined ? venue.gateBonus[state.gate] : 0;
+      const fieldPtsMap = { small: 3.0, mid: 1.5, large: 0.0 };
+      const fieldPts = fieldPtsMap[state.field] !== undefined ? fieldPtsMap[state.field] : 1.5;
 
       let heavyStyleAdj = 0;
       if (state.going === "heavy") {
@@ -963,7 +986,6 @@
         if (state.pattern === "closer") heavyStyleAdj = -1.5;
       }
 
-      // 複合飛びリスク減点
       let comboPenalty = 0;
       if (state.pattern === "closer" && venue.frontBias) {
         comboPenalty += 2.0;
@@ -985,14 +1007,14 @@
 
       const styleGatePts = Math.min(20, Math.max(0, patBase + vStyle + vGate + fieldPts + heavyStyleAdj - comboPenalty));
 
-      // 5. 場 × 血統 (15点満点、地方は血統なしのためコース・馬場基礎点のみ)
       const autoRes = detectSireFamily(state.sireName);
       const effectiveFamilyId = state.familyOverride && state.familyOverride !== "auto"
         ? state.familyOverride
         : autoRes.familyId;
       const family = FAMILIES[effectiveFamilyId] || FAMILIES.sunday_main;
+      const autoFamLabel = FAMILIES[autoRes.familyId] ? FAMILIES[autoRes.familyId].label : "";
       const methodLabel = state.familyOverride && state.familyOverride !== "auto"
-        ? `手動上書き（自動：${FAMILIES[autoRes.familyId]?.label}）`
+        ? "手動上書き（自動：" + autoFamLabel + "）"
         : autoRes.method;
 
       let sirePts = 0;
@@ -1011,7 +1033,6 @@
 
       const total = Math.round((oddsPts + classPts + pastPts + styleGatePts + sirePts) * 10) / 10;
 
-      // 総合判定（「買う / 買える・条件良 / 慎重・ケン検討 / 見送り推奨」）
       let decision = "skip";
       if (risks.length >= 3 || total < 62) {
         decision = "skip";
@@ -1024,20 +1045,20 @@
       }
 
       return {
-        venue,
-        family,
-        methodLabel,
-        isNar,
-        boost,
-        goingSireBonus,
+        venue: venue,
+        family: family,
+        methodLabel: methodLabel,
+        isNar: isNar,
+        boost: boost,
+        goingSireBonus: goingSireBonus,
         oddsPts: Math.round(oddsPts * 10) / 10,
         classPts: Math.round(classPts * 10) / 10,
         pastPts: Math.round(pastPts * 10) / 10,
         styleGatePts: Math.round(styleGatePts * 10) / 10,
         sirePts: Math.round(sirePts * 10) / 10,
-        total,
-        risks,
-        decision
+        total: total,
+        risks: risks,
+        decision: decision
       };
     }
 
@@ -1050,24 +1071,28 @@
       syncSegButtons("patternGroup", "pat", state.pattern);
       syncSegButtons("gateGroup", "gate", state.gate);
       syncSegButtons("fieldGroup", "field", state.field);
-      document.getElementById("memoInput").value = state.memo || "";
+
+      const memoEl = document.getElementById("memoInput");
+      if (document.activeElement !== memoEl) {
+        memoEl.value = state.memo || "";
+      }
 
       const res = calcScores();
 
       document.getElementById("totalScore").textContent = res.total.toFixed(1).replace(/\.0$/, "");
-      document.getElementById("meterFill").style.width = `${Math.min(100, Math.max(0, res.total))}%`;
+      document.getElementById("meterFill").style.width = Math.min(100, Math.max(0, res.total)) + "%";
 
-      document.getElementById("ptOdds").textContent = `${res.oddsPts}/20`;
-      document.getElementById("ptClass").textContent = `${res.classPts}/20`;
-      document.getElementById("ptPast").textContent = `${res.pastPts}/25`;
-      document.getElementById("ptStyleGate").textContent = `${res.styleGatePts}/20`;
-      document.getElementById("ptSire").textContent = res.isNar ? "地方対象外" : `${res.sirePts}/15`;
+      document.getElementById("ptOdds").textContent = res.oddsPts + "/20";
+      document.getElementById("ptClass").textContent = res.classPts + "/20";
+      document.getElementById("ptPast").textContent = res.pastPts + "/25";
+      document.getElementById("ptStyleGate").textContent = res.styleGatePts + "/20";
+      document.getElementById("ptSire").textContent = res.isNar ? "地方対象外" : res.sirePts + "/15";
 
-      document.getElementById("tagOdds").textContent = `${res.oddsPts} / 20点`;
-      document.getElementById("tagClass").textContent = `${res.classPts} / 20点`;
-      document.getElementById("tagPast").textContent = `${res.pastPts} / 25点`;
-      document.getElementById("tagStyleGate").textContent = `${res.styleGatePts} / 20点`;
-      document.getElementById("tagSire").textContent = res.isNar ? "地方：血統なし" : `${res.sirePts} / 15点`;
+      document.getElementById("tagOdds").textContent = res.oddsPts + " / 20点";
+      document.getElementById("tagClass").textContent = res.classPts + " / 20点";
+      document.getElementById("tagPast").textContent = res.pastPts + " / 25点";
+      document.getElementById("tagStyleGate").textContent = res.styleGatePts + " / 20点";
+      document.getElementById("tagSire").textContent = res.isNar ? "地方：血統なし" : res.sirePts + " / 15点";
 
       const sireInput = document.getElementById("sireInput");
       const famOverride = document.getElementById("familyOverrideSelect");
@@ -1076,7 +1101,7 @@
 
       document.getElementById("detectedFamilyPill").textContent = res.isNar
         ? "NAR地方：血統評価なし"
-        : `自動判定：${res.family.label}`;
+        : "自動判定：" + res.family.label;
       document.getElementById("matchMethodText").textContent = res.isNar ? "対象外" : res.methodLabel;
 
       const badge = document.getElementById("rankBadge");
@@ -1103,9 +1128,9 @@
 
       const riskList = document.getElementById("riskList");
       if (res.risks.length === 0) {
-        riskList.innerHTML = `<span class="risk-ok">✓ 顕著な飛びリスクなし</span>`;
+        riskList.innerHTML = '<span class="risk-ok">✓ 顕著な飛びリスクなし</span>';
       } else {
-        riskList.innerHTML = res.risks.map((r) => `<span class="risk-tag">⚠ ${r}</span>`).join("");
+        riskList.innerHTML = res.risks.map((r) => '<span class="risk-tag">⚠ ' + r + '</span>').join("");
       }
 
       const oddsMessages = {
@@ -1123,9 +1148,10 @@
 
       const goingName = GOING_LABEL[state.going] || "良";
       if (res.isNar) {
-        document.getElementById("sireNote").innerHTML = `<span class="disabled-hint">NAR地方のため血統評価は適用しません。</span> コース傾向：${res.venue.bias} ｜ 今回馬場：${goingName}`;
+        document.getElementById("sireNote").innerHTML = '<span class="disabled-hint">NAR地方のため血統評価は適用しません。</span> コース傾向：' + res.venue.bias + ' ｜ 今回馬場：' + goingName;
       } else {
-        document.getElementById("sireNote").textContent = `${res.family.note}（コース補正 +${res.boost} / 馬場${goingName} ${res.goingSireBonus >= 0 ? "+" : ""}${res.goingSireBonus}）｜ ${res.venue.bias}`;
+        const sign = res.goingSireBonus >= 0 ? "+" : "";
+        document.getElementById("sireNote").textContent = res.family.note + "（コース補正 +" + res.boost + " / 馬場" + goingName + " " + sign + res.goingSireBonus + "）｜ " + res.venue.bias;
       }
 
       const patNames = {
@@ -1134,8 +1160,8 @@
         closer: "差し・追込型",
         erratic: "位置不定型"
       };
-      document.getElementById("autoStyleTitle").textContent = `立ち回り診断：${patNames[state.pattern]} × ${res.venue.name}`;
-      document.getElementById("autoStyleDesc").textContent = `${res.venue.bias}。${res.venue.frontBias && state.pattern === "closer" ? "前残り傾向の強いコースで後方脚質は「届かず4着」のリスクが高いです。" : "コース傾向と脚質の大きな矛盾はありません。"}`;
+      document.getElementById("autoStyleTitle").textContent = "立ち回り診断：" + patNames[state.pattern] + " × " + res.venue.name;
+      document.getElementById("autoStyleDesc").textContent = res.venue.bias + "。" + (res.venue.frontBias && state.pattern === "closer" ? "前残り傾向の強いコースで後方脚質は「届かず4着」のリスクが高いです。" : "コース傾向と脚質の大きな矛盾はありません。");
     }
 
     function renderHistory() {
@@ -1143,23 +1169,30 @@
       let items = [];
       try {
         items = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
-      } catch {}
+      } catch (e) {}
 
       if (!items.length) {
-        list.innerHTML = `<div class="history-meta">保存された履歴はまだありません。</div>`;
+        list.innerHTML = '<div class="history-meta">保存された履歴はまだありません。</div>';
         return;
       }
 
-      list.innerHTML = items.map((h) => `
-        <div class="history-item">
-          <div>
-            <div class="history-main">【${h.decisionLabel}】${h.memo || h.venueName} — ${h.score}点</div>
-            <div class="history-meta">${h.venueName} / 単${h.winOdds} / ${h.classLabel}</div>
-          </div>
-          <div class="history-meta">${h.time}</div>
-        </div>
-      `).join("");
+      list.innerHTML = items.map((h) =>
+        '<div class="history-item">' +
+          '<div>' +
+            '<div class="history-main">【' + h.decisionLabel + '】' + (h.memo || h.venueName) + ' — ' + h.score + '点</div>' +
+            '<div class="history-meta">' + h.venueName + ' / 単' + h.winOdds + ' / ' + h.classLabel + '</div>' +
+          '</div>' +
+          '<div class="history-meta">' + h.time + '</div>' +
+        '</div>'
+      ).join("");
     }
+
+    bindSegGroup("winOddsGroup", "win", "winOdds");
+    bindSegGroup("classGroup", "cls", "raceClass");
+    bindSegGroup("goingGroup", "going", "going");
+    bindSegGroup("patternGroup", "pat", "pattern");
+    bindSegGroup("gateGroup", "gate", "gate");
+    bindSegGroup("fieldGroup", "field", "field");
 
     document.getElementById("venueSelect").addEventListener("change", (e) => {
       state.venueId = e.target.value;
@@ -1176,48 +1209,6 @@
       updateAll();
     });
 
-    document.querySelectorAll("#winOddsGroup .seg-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.winOdds = btn.dataset.win;
-        updateAll();
-      });
-    });
-
-    document.querySelectorAll("#classGroup .seg-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.raceClass = btn.dataset.cls;
-        updateAll();
-      });
-    });
-
-    document.querySelectorAll("#goingGroup .seg-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.going = btn.dataset.going;
-        updateAll();
-      });
-    });
-
-    document.querySelectorAll("#patternGroup .seg-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.pattern = btn.dataset.pat;
-        updateAll();
-      });
-    });
-
-    document.querySelectorAll("#gateGroup .seg-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.gate = btn.dataset.gate;
-        updateAll();
-      });
-    });
-
-    document.querySelectorAll("#fieldGroup .seg-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.field = btn.dataset.field;
-        updateAll();
-      });
-    });
-
     document.getElementById("memoInput").addEventListener("input", (e) => {
       state.memo = e.target.value;
       saveState();
@@ -1228,6 +1219,44 @@
       let items = [];
       try {
         items = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
-      } catch {}
+      } catch (e) {}
 
-      const now
+      const now = new Date();
+      const timeStr = String(now.getMonth() + 1).padStart(2, "0") + "/" +
+        String(now.getDate()).padStart(2, "0") + " " +
+        String(now.getHours()).padStart(2, "0") + ":" +
+        String(now.getMinutes()).padStart(2, "0");
+      const decisionMap = { buy: "買う", sub: "買える", warn: "慎重", skip: "見送り" };
+      const classMap = { proven: "現級実績", promoted: "昇級初戦", maiden_other: "未勝利・他" };
+
+      items.unshift({
+        memo: state.memo.trim(),
+        venueName: res.venue.name,
+        winOdds: state.winOdds,
+        classLabel: classMap[state.raceClass] || "",
+        decisionLabel: decisionMap[res.decision] || "見送り",
+        score: res.total,
+        time: timeStr
+      });
+      items = items.slice(0, 12);
+
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(items));
+      } catch (e) {}
+      renderHistory();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state = createDefaultState();
+      document.getElementById("venueSelect").value = state.venueId;
+      document.getElementById("sireInput").value = state.sireName;
+      document.getElementById("familyOverrideSelect").value = state.familyOverride;
+      updateAll();
+    });
+
+    initSelects();
+    updateAll();
+    renderHistory();
+  </script>
+</body>
+</html>
