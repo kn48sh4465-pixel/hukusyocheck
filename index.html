@@ -244,6 +244,7 @@
       padding: 3px 8px;
       border-radius: 999px;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     .field-grid {
@@ -318,6 +319,44 @@
       color: #e0f2fe;
     }
 
+    .skip-check-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .skip-check-row.checked {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #e0f2fe;
+    }
+
+    .skip-check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      margin: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .past-disabled-wrap {
+      opacity: 0.42;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
     .race-row {
       background: var(--card-2);
       border: 1px solid var(--border);
@@ -354,15 +393,6 @@
       .race-controls-3 {
         grid-template-columns: 1fr;
       }
-    }
-
-    .skip-past-box {
-      background: var(--card-2);
-      border: 1px dashed #3b4f6b;
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 0.81rem;
-      color: var(--muted);
     }
 
     .auto-box {
@@ -470,7 +500,7 @@
       <div class="score-top">
         <div class="score-num-wrap">
           <span class="score-num" id="totalScore">0</span>
-          <span class="score-denom">/ 100点</span>
+          <span class="score-denom" id="scoreDenom">/ 100点</span>
         </div>
         <span class="rank-badge rank-skip" id="rankBadge">見送り推奨</span>
       </div>
@@ -539,10 +569,10 @@
         <h2 class="card-title">3. 過去3走（安定感と大敗履歴）</h2>
         <span class="pts-tag" id="tagPast">0 / 25点</span>
       </div>
-      <div class="seg-group seg-2" id="pastModeGroup" style="margin-bottom: 10px;">
-        <button class="seg-btn" data-past-mode="input" type="button">過去3走を入力する<br><span class="history-meta">着順・着差・馬場</span></button>
-        <button class="seg-btn" data-past-mode="skip" type="button">入力しない（中立）<br><span class="history-meta">15.0点固定・未判定</span></button>
-      </div>
+      <label class="skip-check-row" id="skipPastLabel" for="skipPastCheckbox">
+        <input type="checkbox" id="skipPastCheckbox" />
+        <span>過去3走を入力しない（新馬・初出走・データ除外）</span>
+      </label>
       <div id="pastRacesContainer"></div>
       <div class="note-box" id="pastNote">1倍台でも「着差1.0秒以上の大敗歴」や「前走4着以下」がある場合は飛びリスクとして減点します。</div>
     </section>
@@ -553,7 +583,7 @@
         <h2 class="card-title">4. 脚質・枠順・頭数（崩れやすさ）</h2>
         <span class="pts-tag" id="tagStyleGate">0 / 20点</span>
       </div>
-      <label>近走のレース運び</label>
+      <label>近走のレース運び（初出走は調教・枠・気性想定）</label>
       <div class="seg-group seg-4" id="patternGroup" style="margin-bottom: 10px;">
         <button class="seg-btn" data-pat="front_stick" type="button">前め粘り<br><span class="history-meta">逃げ・先行</span></button>
         <button class="seg-btn" data-pat="stalk_good" type="button">好位差し<br><span class="history-meta">中団前め</span></button>
@@ -635,7 +665,7 @@
       <div class="card-head">
         <h2 class="card-title">メモ・直近チェック履歴</h2>
       </div>
-      <input type="text" id="memoInput" placeholder="例：京都11R 単1.4 現級実績あり" />
+      <input type="text" id="memoInput" placeholder="例：京都5R 新馬 単1.4 過去走除外" />
       <button class="btn-save" id="saveHistoryBtn" type="button">この判定を履歴に保存</button>
       <div class="history-list" id="historyList" style="margin-top: 10px;"></div>
     </section>
@@ -766,7 +796,6 @@
     }
 
     const PAST_WEIGHTS = [9.0, 8.0, 8.0];
-    const SKIP_PAST_PTS = 15.0;
     const RANK_DIFF_RATIO = {
       "1": { nose: 0.92, mid: 0.98, big: 1.00 },
       "2": { nose: 0.92, mid: 0.85, big: 0.72 },
@@ -776,18 +805,18 @@
 
     const GOING_LABEL = { good: "良", yielding: "稍重", heavy: "重・不良" };
 
-    const STORAGE_KEY = "hukusyo_1x_checker_v2";
-    const HISTORY_KEY = "hukusyo_1x_history_v2";
+    const STORAGE_KEY = "hukusyo_1x_checker_v3";
+    const HISTORY_KEY = "hukusyo_1x_history_v3";
 
     function createDefaultState() {
       return {
         winOdds: "1.0-1.4",
         raceClass: "proven",
+        skipPast: false,
         venueId: "kyoto",
         going: "good",
         sireName: "キズナ",
         familyOverride: "auto",
-        skipPast: false,
         past: [
           { rank: "2", diff: "nose", going: "good" },
           { rank: "1", diff: "mid", going: "good" },
@@ -870,15 +899,13 @@
 
     function renderPastRaces() {
       const container = document.getElementById("pastRacesContainer");
+      container.innerHTML = "";
       if (state.skipPast) {
-        container.innerHTML =
-          '<div class="skip-past-box">' +
-            '過去3走の入力を省略中です。過去3走スコアは中立の <strong>' + SKIP_PAST_PTS.toFixed(1) + ' / 25点</strong> として計算します。' +
-          '</div>';
-        return;
+        container.classList.add("past-disabled-wrap");
+      } else {
+        container.classList.remove("past-disabled-wrap");
       }
 
-      container.innerHTML = "";
       const labels = ["前走（最重要・9点満点）", "2走前（8点満点）", "3走前（8点満点）"];
       const ranks = [
         { v: "1", t: "1着" },
@@ -904,24 +931,24 @@
         row.innerHTML =
           '<div class="race-row-top">' +
             '<span>' + labels[idx] + '</span>' +
-            '<span class="race-sub-pts">' + pts.toFixed(1) + ' / ' + PAST_WEIGHTS[idx] + '点</span>' +
+            '<span class="race-sub-pts">' + (state.skipPast ? "除外" : pts.toFixed(1) + ' / ' + PAST_WEIGHTS[idx] + '点') + '</span>' +
           '</div>' +
           '<div class="race-controls-3">' +
             '<div>' +
               '<label>着順</label>' +
-              '<select data-past-idx="' + idx + '" data-past-field="rank">' +
+              '<select data-past-idx="' + idx + '" data-past-field="rank"' + (state.skipPast ? " disabled" : "") + '>' +
                 ranks.map((r) => '<option value="' + r.v + '"' + (item.rank === r.v ? " selected" : "") + '>' + r.t + '</option>').join("") +
               '</select>' +
             '</div>' +
             '<div>' +
               '<label>着差</label>' +
-              '<select data-past-idx="' + idx + '" data-past-field="diff">' +
+              '<select data-past-idx="' + idx + '" data-past-field="diff"' + (state.skipPast ? " disabled" : "") + '>' +
                 diffs.map((d) => '<option value="' + d.v + '"' + (item.diff === d.v ? " selected" : "") + '>' + d.t + '</option>').join("") +
               '</select>' +
             '</div>' +
             '<div>' +
               '<label>馬場状態</label>' +
-              '<select data-past-idx="' + idx + '" data-past-field="going">' +
+              '<select data-past-idx="' + idx + '" data-past-field="going"' + (state.skipPast ? " disabled" : "") + '>' +
                 goings.map((g) => '<option value="' + g.v + '"' + (item.going === g.v ? " selected" : "") + '>' + g.t + '</option>').join("") +
               '</select>' +
             '</div>' +
@@ -983,8 +1010,10 @@
         risks.push("昇級初戦（ペース激化で飛びやすい）");
       }
 
-      let pastPts = SKIP_PAST_PTS;
-      if (!state.skipPast) {
+      let pastPts = 0;
+      if (state.skipPast) {
+        risks.push("初出走・過去走データなし（実戦比較不可）");
+      } else {
         pastPts = state.past.reduce((sum, r, idx) => sum + calcPastRacePts(r, idx, state.going), 0);
         const hasBigLoss = state.past.some((r) => r.diff === "big" && r.rank !== "1");
         const lastRaceFailed = state.past[0].rank === "4+";
@@ -1060,7 +1089,9 @@
         }
       }
 
-      const total = Math.round((oddsPts + classPts + pastPts + styleGatePts + sirePts) * 10) / 10;
+      const rawMax = state.skipPast ? 75 : 100;
+      const rawEarned = oddsPts + classPts + (state.skipPast ? 0 : pastPts) + styleGatePts + sirePts;
+      const total = Math.round(((rawEarned / rawMax) * 100) * 10) / 10;
 
       let decision = "skip";
       if (risks.length >= 3 || total < 62) {
@@ -1085,6 +1116,8 @@
         pastPts: Math.round(pastPts * 10) / 10,
         styleGatePts: Math.round(styleGatePts * 10) / 10,
         sirePts: Math.round(sirePts * 10) / 10,
+        rawEarned: Math.round(rawEarned * 10) / 10,
+        rawMax: rawMax,
         total: total,
         risks: risks,
         decision: decision
@@ -1096,5 +1129,223 @@
       renderPastRaces();
       syncSegButtons("winOddsGroup", "win", state.winOdds);
       syncSegButtons("classGroup", "cls", state.raceClass);
-      syncSegButtons("pastModeGroup", "past-mode", state.skipPast ? "skip" : "input");
-      syncSegButtons("goingGroup", "going",
+      syncSegButtons("goingGroup", "going", state.going);
+      syncSegButtons("patternGroup", "pat", state.pattern);
+      syncSegButtons("gateGroup", "gate", state.gate);
+      syncSegButtons("fieldGroup", "field", state.field);
+
+      const skipCheck = document.getElementById("skipPastCheckbox");
+      const skipLabel = document.getElementById("skipPastLabel");
+      skipCheck.checked = state.skipPast;
+      if (state.skipPast) {
+        skipLabel.classList.add("checked");
+      } else {
+        skipLabel.classList.remove("checked");
+      }
+
+      const memoEl = document.getElementById("memoInput");
+      if (document.activeElement !== memoEl) {
+        memoEl.value = state.memo || "";
+      }
+
+      const res = calcScores();
+
+      document.getElementById("totalScore").textContent = res.total.toFixed(1).replace(/\.0$/, "");
+      document.getElementById("scoreDenom").textContent = state.skipPast
+        ? "/ 100点換算（過去走除外 " + res.rawEarned + "/75点）"
+        : "/ 100点";
+      document.getElementById("meterFill").style.width = Math.min(100, Math.max(0, res.total)) + "%";
+
+      document.getElementById("ptOdds").textContent = res.oddsPts + "/20";
+      document.getElementById("ptClass").textContent = res.classPts + "/20";
+      document.getElementById("ptPast").textContent = state.skipPast ? "除外" : res.pastPts + "/25";
+      document.getElementById("ptStyleGate").textContent = res.styleGatePts + "/20";
+      document.getElementById("ptSire").textContent = res.isNar ? "地方対象外" : res.sirePts + "/15";
+
+      document.getElementById("tagOdds").textContent = res.oddsPts + " / 20点";
+      document.getElementById("tagClass").textContent = res.classPts + " / 20点";
+      document.getElementById("tagPast").textContent = state.skipPast ? "評価除外（75点満点換算）" : res.pastPts + " / 25点";
+      document.getElementById("tagStyleGate").textContent = res.styleGatePts + " / 20点";
+      document.getElementById("tagSire").textContent = res.isNar ? "地方：血統なし" : res.sirePts + " / 15点";
+
+      document.getElementById("pastNote").textContent = state.skipPast
+        ? "初出走・過去走除外モード：過去3走（25点）を除いた残り75点満点を100点満点に換算して評価しています。"
+        : "1倍台でも「着差1.0秒以上の大敗歴」や「前走4着以下」がある場合は飛びリスクとして減点します。";
+
+      const sireInput = document.getElementById("sireInput");
+      const famOverride = document.getElementById("familyOverrideSelect");
+      sireInput.disabled = res.isNar;
+      famOverride.disabled = res.isNar;
+
+      document.getElementById("detectedFamilyPill").textContent = res.isNar
+        ? "NAR地方：血統評価なし"
+        : "自動判定：" + res.family.label;
+      document.getElementById("matchMethodText").textContent = res.isNar ? "対象外" : res.methodLabel;
+
+      const badge = document.getElementById("rankBadge");
+      const verdict = document.getElementById("verdictText");
+      badge.className = "rank-badge";
+
+      if (res.decision === "buy") {
+        badge.classList.add("rank-buy");
+        badge.textContent = "買う（GOサイン）";
+        verdict.textContent = "飛びリスクが少なく、軸としての信頼度が高い「買える1倍台」です。";
+      } else if (res.decision === "sub") {
+        badge.classList.add("rank-sub");
+        badge.textContent = "買える・条件良";
+        verdict.textContent = state.skipPast
+          ? "過去走なしを除いた条件面（オッズ・枠・脚質・血統）は良好です。当日の気配とパドックを確認して判断してください。"
+          : "大きな死角は見当たりません。当日のパドックや馬場傾向に極端な変化がなければ買い水準です。";
+      } else if (res.decision === "warn") {
+        badge.classList.add("rank-warn");
+        badge.textContent = "慎重・ケン検討";
+        verdict.textContent = "1倍台でも取りこぼし要素があります。複勝1点勝負は控え、見送りも視野に入れてください。";
+      } else {
+        badge.classList.add("rank-skip");
+        badge.textContent = "見送り推奨";
+        verdict.textContent = "飛びリスクが高めです。このレースの複勝は見送りが賢明です。";
+      }
+
+      const riskList = document.getElementById("riskList");
+      if (res.risks.length === 0) {
+        riskList.innerHTML = '<span class="risk-ok">✓ 顕著な飛びリスクなし</span>';
+      } else {
+        riskList.innerHTML = res.risks.map((r) => '<span class="risk-tag">⚠ ' + r + '</span>').join("");
+      }
+
+      const oddsMessages = {
+        "1.0-1.4": "単勝1.0〜1.4倍：断然人気のゾーン。クラス実績と脚質・枠の噛み合いが揃っていれば高い安定感が期待できます。",
+        "1.5-1.9": "単勝1.5〜1.9倍：1倍台後半は相手関係や展開次第で4着もあるため、昇級初戦や後方脚質などのリスクを重視します。"
+      };
+      document.getElementById("oddsNote").textContent = oddsMessages[state.winOdds];
+
+      const classMessages = {
+        proven: "現級実績あり：すでに同クラスで好走しており、ペースや相手関係への対応力が証明されています。",
+        promoted: "昇級初戦：前走より全体の流れが速くなり、先行できずに沈む「1倍台の典型的な飛びパターン」に要注意。",
+        maiden_other: "未勝利・新馬・他：キャリアが浅い馬や別路線組との比較になるため、過信は禁物です。"
+      };
+      document.getElementById("classNote").textContent = classMessages[state.raceClass];
+
+      const goingName = GOING_LABEL[state.going] || "良";
+      if (res.isNar) {
+        document.getElementById("sireNote").innerHTML = '<span class="disabled-hint">NAR地方のため血統評価は適用しません。</span> コース傾向：' + res.venue.bias + ' ｜ 今回馬場：' + goingName;
+      } else {
+        const sign = res.goingSireBonus >= 0 ? "+" : "";
+        document.getElementById("sireNote").textContent = res.family.note + "（コース補正 +" + res.boost + " / 馬場" + goingName + " " + sign + res.goingSireBonus + "）｜ " + res.venue.bias;
+      }
+
+      const patNames = {
+        front_stick: "前め粘り型",
+        stalk_good: "好位差し型",
+        closer: "差し・追込型",
+        erratic: "位置不定型"
+      };
+      document.getElementById("autoStyleTitle").textContent = "立ち回り診断：" + patNames[state.pattern] + " × " + res.venue.name;
+      document.getElementById("autoStyleDesc").textContent = res.venue.bias + "。" + (res.venue.frontBias && state.pattern === "closer" ? "前残り傾向の強いコースで後方脚質は「届かず4着」のリスクが高いです。" : "コース傾向と脚質の大きな矛盾はありません。");
+    }
+
+    function renderHistory() {
+      const list = document.getElementById("historyList");
+      let items = [];
+      try {
+        items = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      } catch (e) {}
+
+      if (!items.length) {
+        list.innerHTML = '<div class="history-meta">保存された履歴はまだありません。</div>';
+        return;
+      }
+
+      list.innerHTML = items.map((h) =>
+        '<div class="history-item">' +
+          '<div>' +
+            '<div class="history-main">【' + h.decisionLabel + '】' + (h.memo || h.venueName) + ' — ' + h.score + '点' + (h.skipPast ? '（過去走除外）' : '') + '</div>' +
+            '<div class="history-meta">' + h.venueName + ' / 単' + h.winOdds + ' / ' + h.classLabel + '</div>' +
+          '</div>' +
+          '<div class="history-meta">' + h.time + '</div>' +
+        '</div>'
+      ).join("");
+    }
+
+    bindSegGroup("winOddsGroup", "win", "winOdds");
+    bindSegGroup("classGroup", "cls", "raceClass");
+    bindSegGroup("goingGroup", "going", "going");
+    bindSegGroup("patternGroup", "pat", "pattern");
+    bindSegGroup("gateGroup", "gate", "gate");
+    bindSegGroup("fieldGroup", "field", "field");
+
+    document.getElementById("skipPastCheckbox").addEventListener("change", (e) => {
+      state.skipPast = e.target.checked;
+      if (state.skipPast && state.raceClass !== "maiden_other") {
+        state.raceClass = "maiden_other";
+      }
+      updateAll();
+    });
+
+    document.getElementById("venueSelect").addEventListener("change", (e) => {
+      state.venueId = e.target.value;
+      updateAll();
+    });
+
+    document.getElementById("sireInput").addEventListener("input", (e) => {
+      state.sireName = e.target.value;
+      updateAll();
+    });
+
+    document.getElementById("familyOverrideSelect").addEventListener("change", (e) => {
+      state.familyOverride = e.target.value;
+      updateAll();
+    });
+
+    document.getElementById("memoInput").addEventListener("input", (e) => {
+      state.memo = e.target.value;
+      saveState();
+    });
+
+    document.getElementById("saveHistoryBtn").addEventListener("click", () => {
+      const res = calcScores();
+      let items = [];
+      try {
+        items = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      } catch (e) {}
+
+      const now = new Date();
+      const timeStr = String(now.getMonth() + 1).padStart(2, "0") + "/" +
+        String(now.getDate()).padStart(2, "0") + " " +
+        String(now.getHours()).padStart(2, "0") + ":" +
+        String(now.getMinutes()).padStart(2, "0");
+      const decisionMap = { buy: "買う", sub: "買える", warn: "慎重", skip: "見送り" };
+      const classMap = { proven: "現級実績", promoted: "昇級初戦", maiden_other: "未勝利・他" };
+
+      items.unshift({
+        memo: state.memo.trim(),
+        venueName: res.venue.name,
+        winOdds: state.winOdds,
+        classLabel: classMap[state.raceClass] || "",
+        decisionLabel: decisionMap[res.decision] || "見送り",
+        score: res.total,
+        skipPast: state.skipPast,
+        time: timeStr
+      });
+      items = items.slice(0, 12);
+
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(items));
+      } catch (e) {}
+      renderHistory();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state = createDefaultState();
+      document.getElementById("venueSelect").value = state.venueId;
+      document.getElementById("sireInput").value = state.sireName;
+      document.getElementById("familyOverrideSelect").value = state.familyOverride;
+      updateAll();
+    });
+
+    initSelects();
+    updateAll();
+    renderHistory();
+  </script>
+</body>
+</html>
