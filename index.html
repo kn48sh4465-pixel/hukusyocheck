@@ -557,7 +557,7 @@
         </div>
         <div>
           <h1>単勝1倍台 複勝「買う・見送る」判定</h1>
-          <p class="sub">単勝1倍台専用・クラス昇級壁・飛びリスク検出（グリグリ監修モード）</p>
+          <p class="sub">単勝1倍台専用・クラス昇級壁・飛びリスク検出（ゴルシ監修モード）</p>
         </div>
       </div>
       <button class="btn-ghost" id="resetBtn" type="button">リセット</button>
@@ -579,7 +579,7 @@
       <div class="meter">
         <div class="meter-fill" id="meterFill"></div>
       </div>
-      <p class="verdict" id="verdictText">条件を入力すると買うべきか見送るべきか判定します。</p>
+      <p class="verdict" id="verdictText">条件を入力すると買うべきか見送るべきか判定するにゃ。</p>
       <div class="risk-list" id="riskList"></div>
       <div class="mini-breakdown">
         <div class="mini-box">
@@ -618,7 +618,7 @@
           <button class="seg-btn" data-win="1.5-1.9" type="button">1.5〜1.9倍<br><span class="history-meta">1倍台後半</span></button>
         </div>
       </div>
-      <div class="note-box" id="oddsNote">単勝1.0〜1.4倍は軸信頼度が高め、1.5〜1.9倍は相手関係・飛びリスクをより慎重に見ます。</div>
+      <div class="note-box" id="oddsNote">単勝1.0〜1.4倍は軸信頼度が高め、1.5〜1.9倍は相手関係・飛びリスクをより慎重に見るにゃ。</div>
     </section>
 
     <!-- 2. クラス（昇級の壁チェック） -->
@@ -632,7 +632,7 @@
         <button class="seg-btn" data-cls="promoted" type="button">昇級初戦<br><span class="history-meta">飛びリスク大</span></button>
         <button class="seg-btn" data-cls="maiden_other" type="button">未勝利・新馬・他<br><span class="history-meta">比較不確定</span></button>
       </div>
-      <div class="note-box" id="classNote">前走圧勝の1倍台でも、昇級初戦はペース激化で4着以下に沈む典型パターンです。</div>
+      <div class="note-box" id="classNote">前走圧勝の1倍台でも、昇級初戦はペース激化で4着以下に沈む典型パターンだにゃ。</div>
     </section>
 
     <!-- 3. 過去3走（着順 × 着差3択 × 馬場状態） -->
@@ -646,7 +646,7 @@
         <span>過去3走を入力しない（新馬・初出走・データ除外）</span>
       </label>
       <div id="pastRacesContainer"></div>
-      <div class="note-box" id="pastNote">1倍台でも「着差1.0秒以上の大敗歴」や「前走4着以下」がある場合は飛びリスクとして減点します。</div>
+      <div class="note-box" id="pastNote">1倍台でも「着差1.0秒以上の大敗歴」や「前走4着以下」がある場合は飛びリスクとして減点するにゃ。</div>
     </section>
 
     <!-- 4. 脚質・枠順・頭数（届かない・詰まるリスク） -->
@@ -682,7 +682,7 @@
       </div>
       <div class="auto-box">
         <div class="auto-title" id="autoStyleTitle">立ち回り診断</div>
-        <div id="autoStyleDesc">競馬場バイアスと脚質・枠・頭数の噛み合いを判定します。</div>
+        <div id="autoStyleDesc">競馬場バイアスと脚質・枠・頭数の噛み合いを判定するにゃ。</div>
       </div>
     </section>
 
@@ -729,7 +729,7 @@
         <span class="auto-pill" id="detectedFamilyPill">自動判定：サンデー系・主流</span>
         <span class="history-meta" id="matchMethodText">辞書一致</span>
       </div>
-      <div class="note-box" id="sireNote">コース傾向と馬場適性を反映します。</div>
+      <div class="note-box" id="sireNote">コース傾向と馬場適性を反映するにゃ。</div>
     </section>
 
     <!-- メモ＆履歴 -->
@@ -779,7 +779,7 @@
         base: 10.5,
         venueBoost: { kyoto: 2.0, tokyo: 2.0, hanshin: 1.5, nakayama: 0.5, chukyo: 0.5 },
         goingBonus: { good: 1.5, yielding: 0.0, heavy: -1.5 },
-        note: "良馬場の切れ味と持続力で安定するぜ！重・不良のタフ馬場はちょいと割引だぞ。"
+        note: "良馬場の切れ味と持続力で安定するにゃ！重・不良のタフ馬場はちょいと割引だにゃ。"
       },
       us_power: {
         id: "us_power",
@@ -787,7 +787,7 @@
         base: 10.5,
         venueBoost: { nakayama: 2.0, tokyo: 1.5, chukyo: 1.5, hanshin: 1.5, kyoto: 0.5 },
         goingBonus: { good: 1.0, yielding: 1.5, heavy: 1.5 },
-        note: "スピードとパワー、ダート適性が売りだぜ！道悪や前めの立ち回りとノリノリで噛み合うぞ。"
+        note: "スピードとパワー、ダート適性が売りにゃ！道悪や前めの立ち回りとノリノリで噛み合うにゃ。"
       },
       eu_tough: {
         id: "eu_tough",
@@ -795,7 +795,7 @@
         base: 9.5,
         venueBoost: { nakayama: 2.0, hanshin: 2.0, chukyo: 1.5, kyoto: 1.0, tokyo: 0.5 },
         goingBonus: { good: -1.0, yielding: 1.5, heavy: 3.0 },
-        note: "道悪（稍重〜重・不良）や急坂で一気に化けるタイプだぜ！良馬場の高速決着はちょい割引な。"
+        note: "道悪（稍重〜重・不良）や急坂で一気に化けるタイプだにゃ！良馬場の高速決着はちょい割引にゃ。"
       },
       roberto_niche: {
         id: "roberto_niche",
@@ -803,7 +803,7 @@
         base: 9.5,
         venueBoost: { nakayama: 2.0, chukyo: 1.5, hanshin: 1.5, kyoto: 0.5, tokyo: 0.0 },
         goingBonus: { good: 0.0, yielding: 1.0, heavy: 2.0 },
-        note: "パワーやスタミナ、クセのある条件でドカンと浮上するニッチ枠だぜ！"
+        note: "パワーやスタミナ、クセのある条件でドカンと浮上するニッチ枠だにゃ！"
       }
     };
 
@@ -1069,7 +1069,7 @@
 
       const oddsPts = state.winOdds === "1.0-1.4" ? 20.0 : 15.0;
       if (state.winOdds === "1.5-1.9") {
-        risks.push("単勝1.5〜1.9倍帯（油断するとポロッといくぞ！）");
+        risks.push("単勝1.5〜1.9倍帯（油断するとポロッといくにゃ！）");
       }
 
       const classPtsMap = {
@@ -1079,21 +1079,21 @@
       };
       const classPts = classPtsMap[state.raceClass] !== undefined ? classPtsMap[state.raceClass] : 14.0;
       if (state.raceClass === "promoted") {
-        risks.push("昇級初戦（ペース上がって吹っ飛ぶやつだぜ！）");
+        risks.push("昇級初戦（ペース上がって吹っ飛ぶやつだにゃ！）");
       }
 
       let pastPts = 0;
       if (state.skipPast) {
-        risks.push("初出走・過去走データなし（やってみなきゃわかんねーぞ！）");
+        risks.push("初出走・過去走データなし（やってみなきゃわかんにゃいぞ！）");
       } else {
         pastPts = state.past.reduce((sum, r, idx) => sum + calcPastRacePts(r, idx, state.going), 0);
         const hasBigLoss = state.past.some((r) => r.diff === "big" && r.rank !== "1");
         const lastRaceFailed = state.past[0].rank === "4+";
         if (lastRaceFailed) {
-          risks.push("前走4着以下（リズム狂ってないか要チェックだぜ！）");
+          risks.push("前走4着以下（リズム狂ってないか要チェックだにゃ！）");
         }
         if (hasBigLoss) {
-          risks.push("着差1.0秒以上の敗戦歴あり（大コケの匂いがするぜ！）");
+          risks.push("着差1.0秒以上の敗戦歴あり（大コケの匂いがするにゃ！）");
         }
       }
 
@@ -1119,17 +1119,17 @@
       let comboPenalty = 0;
       if (state.pattern === "closer" && venue.frontBias) {
         comboPenalty += 2.0;
-        risks.push("前有利コース×差し追込（届かず4着の定番コースだぜ！）");
+        risks.push("前有利コース×差し追込（届かず4着の定番コースだにゃ！）");
       } else if (state.pattern === "closer" && state.field === "large") {
         comboPenalty += 1.5;
-        risks.push("多頭数×後方脚質（馬群で詰まって終わりがちだぜ！）");
+        risks.push("多頭数×後方脚質（馬群で詰まって終わりがちだにゃ！）");
       }
       if (state.pattern === "erratic") {
-        risks.push("位置取り不定・出遅れムラあり（気まぐれは俺だけで十分だぜ！）");
+        risks.push("位置取り不定・出遅れムラあり（気まぐれは俺だけで十分だにゃ！）");
       }
       if (state.field === "large" && state.gate === "outer" && venue.frontBias) {
         comboPenalty += 1.5;
-        risks.push("小回り前有利×多頭数外枠（外回して脚がなくなるぞ！）");
+        risks.push("小回り前有利×多頭数外枠（外回して脚がなくなるにゃ！）");
       }
       if (state.raceClass === "promoted" && state.field === "large") {
         comboPenalty += 1.0;
@@ -1157,7 +1157,7 @@
         goingSireBonus = family.goingBonus[state.going] || 0;
         sirePts = Math.min(15, Math.max(0, family.base + boost + goingSireBonus));
         if (state.going === "heavy" && goingSireBonus < 0) {
-          risks.push("重・不良馬場×血統適性マイナス（泥沼にハマるかもな！）");
+          risks.push("重・不良馬場×血統適性マイナス（泥沼にハマるかもにゃ！）");
         }
       }
 
@@ -1241,8 +1241,8 @@
       document.getElementById("tagSire").textContent = res.isNar ? "地方：血統なし" : res.sirePts + " / 15点";
 
       document.getElementById("pastNote").textContent = state.skipPast
-        ? "初出走・過去走除外モードだぜ！過去3走（25点）を除いた残り75点満点を100点満点に換算してジャッジするぞ。"
-        : "1倍台でも「着差1.0秒以上の大敗歴」や「前走4着以下」がある場合は飛びリスクとして容赦なく減点するぜ！";
+        ? "初出走・過去走除外モードだにゃ！過去3走（25点）を除いた残り75点満点を100点満点に換算してジャッジするにゃ。"
+        : "1倍台でも「着差1.0秒以上の大敗歴」や「前走4着以下」がある場合は飛びリスクとして容赦なく減点するにゃ！";
 
       const sireInput = document.getElementById("sireInput");
       const famOverride = document.getElementById("familyOverrideSelect");
@@ -1263,49 +1263,49 @@
         badge.classList.add("rank-buy");
         badge.textContent = "買う（GOサイン）";
         if (bannerClip) bannerClip.style.borderColor = "#22c55e";
-        verdict.textContent = "おおっ、これは文句なしの「買える1倍台」だぜ！飛びの気配も薄けりゃ、素直に軸でいっちまえ！";
+        verdict.textContent = "おおっ、これは文句なしの「買える1倍台」だにゃ！飛びの気配も薄けりゃ、素直に軸でいっちゃうにゃ！";
       } else if (res.decision === "sub") {
         badge.classList.add("rank-sub");
         badge.textContent = "買える・条件良";
         if (bannerClip) bannerClip.style.borderColor = "#38bdf8";
         verdict.textContent = state.skipPast
-          ? "過去走なしを除けば、オッズも枠も脚質も血統も上々だぜ！パドックの気配だけチラッと見てGOだ！"
-          : "大きな死角は見当たらないぜ！当日の馬場とパドックにヤバい変化がなければ、しっかり狙えるラインだぞ。";
+          ? "過去走なしを除けば、オッズも枠も脚質も血統も上々だにゃ！パドックの気配だけチラッと見てGOだにゃ！"
+          : "大きな死角は見当たらないにゃ！当日の馬場とパドックに気になるところがなければ、しっかり狙えるラインだにゃ。";
       } else if (res.decision === "warn") {
         badge.classList.add("rank-warn");
         badge.textContent = "慎重・ケン検討";
         if (bannerClip) bannerClip.style.borderColor = "#eab308";
-        verdict.textContent = "ふーん、1倍台だからって調子乗ると足元すくわれるかもな？複勝1点ドカンはちょい待て、ケンもアリだぜ！";
+        verdict.textContent = "ふーん、1倍台だからって調子乗ると足元すくわれるかもにゃ？複勝1点ドカンはちょい待て、ケンもアリだにゃ！";
       } else {
         badge.classList.add("rank-skip");
         badge.textContent = "見送り推奨";
         if (bannerClip) bannerClip.style.borderColor = "#ef4444";
-        verdict.textContent = "おいおい、飛びリスク盛りだくさんじゃねーか！ここは大人しく見送って、次のウマいレースに温存しとけって！";
+        verdict.textContent = "おいおい、飛びリスク盛りだくさんじゃにゃいか！ここは大人しく見送って、次のウマいレースに温存しとくにゃ！";
       }
 
       const riskList = document.getElementById("riskList");
       if (res.risks.length === 0) {
-        riskList.innerHTML = '<span class="risk-ok">✓ 顕著な飛びリスクなし（いい感じだぜ！）</span>';
+        riskList.innerHTML = '<span class="risk-ok">✓ 顕著な飛びリスクなし（いい感じだにゃ！）</span>';
       } else {
         riskList.innerHTML = res.risks.map((r) => '<span class="risk-tag">⚠ ' + r + '</span>').join("");
       }
 
       const oddsMessages = {
-        "1.0-1.4": "単勝1.0〜1.4倍：断然人気のど真ん中だぜ！クラス実績と立ち回りが噛み合ってりゃ、かなり頼りになるぞ。",
-        "1.5-1.9": "単勝1.5〜1.9倍：1倍台後半は展開ひとつで4着に飛ぶこともあるからな！昇級初戦や後ろからの馬はしっかり警戒だぜ。"
+        "1.0-1.4": "単勝1.0〜1.4倍：断然人気のど真ん中だにゃ！クラス実績と立ち回りが噛み合ってりゃ、かなり頼りになるにゃ。",
+        "1.5-1.9": "単勝1.5〜1.9倍：1倍台後半は展開ひとつで4着に飛ぶこともあるからにゃ！昇級初戦や後ろからの馬はしっかり警戒だにゃ。"
       };
       document.getElementById("oddsNote").textContent = oddsMessages[state.winOdds];
 
       const classMessages = {
-        proven: "現級実績あり：すでに同クラスで好走済みってのはデカいぜ！流れも相手も経験済みなら安心感があるな。",
-        promoted: "昇級初戦：前走よりペースが上がって「あれ？届かない…」って飛ぶ1倍台の王道パターンだぜ！気をつけろよ！",
-        maiden_other: "未勝利・新馬・他：キャリア浅めや別路線組との勝負になるからな！人気だけで飛びつくのは危険だぜ。"
+        proven: "現級実績あり：すでに同クラスで好走済みってのはデカいにゃ！流れも相手も経験済みなら安心感があるにゃ。",
+        promoted: "昇級初戦：前走よりペースが上がって「あれ？届かない…」って飛ぶ1倍台の王道パターンだにゃ！気をつけるにゃ！",
+        maiden_other: "未勝利・新馬・他：キャリア浅めや別路線組との勝負になるからにゃ！人気だけで飛びつくのは危険だにゃ。"
       };
       document.getElementById("classNote").textContent = classMessages[state.raceClass];
 
       const goingName = GOING_LABEL[state.going] || "良";
       if (res.isNar) {
-        document.getElementById("sireNote").innerHTML = '<span class="disabled-hint">NAR地方だから血統スコアはナシだぜ！</span> コース傾向：' + res.venue.bias + ' ｜ 今回馬場：' + goingName;
+        document.getElementById("sireNote").innerHTML = '<span class="disabled-hint">NAR地方だから血統スコアはナシだにゃ！</span> コース傾向：' + res.venue.bias + ' ｜ 今回馬場：' + goingName;
       } else {
         const sign = res.goingSireBonus >= 0 ? "+" : "";
         document.getElementById("sireNote").textContent = res.family.note + "（コース補正 +" + res.boost + " / 馬場" + goingName + " " + sign + res.goingSireBonus + "）｜ " + res.venue.bias;
@@ -1318,7 +1318,7 @@
         erratic: "位置不定型"
       };
       document.getElementById("autoStyleTitle").textContent = "立ち回り診断：" + patNames[state.pattern] + " × " + res.venue.name;
-      document.getElementById("autoStyleDesc").textContent = res.venue.bias + "。" + (res.venue.frontBias && state.pattern === "closer" ? "前残りしやすいコースで差し・追込だと、「あとちょっと届かず4着！」って泣きを見るリスクが高めだぜ！" : "コース傾向と脚質の噛み合いはまずまずだぜ。");
+      document.getElementById("autoStyleDesc").textContent = res.venue.bias + "。" + (res.venue.frontBias && state.pattern === "closer" ? "前残りしやすいコースで差し・追込だと、「あとちょっと届かず4着！」って泣きを見るリスクが高めにゃ！" : "コース傾向と脚質の噛み合いはまずまずだにゃ。");
     }
 
     function renderHistory() {
@@ -1329,7 +1329,7 @@
       } catch (e) {}
 
       if (!items.length) {
-        list.innerHTML = '<div class="history-meta">保存された履歴はまだないぜ。気になったレースをじゃんじゃん記録しとけよ！</div>';
+        list.innerHTML = '<div class="history-meta">保存された履歴はまだないにゃ。気になったレースをじゃんじゃん記録しとくにゃ！</div>';
         return;
       }
 
