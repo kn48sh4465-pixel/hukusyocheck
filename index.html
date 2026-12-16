@@ -7,6 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="1倍台複勝判定" />
   <meta name="theme-color" content="#0b1120" />
+  <link rel="apple-touch-icon" href="umajyo.JPG" />
   <title>単勝1倍台 複勝「買う・見送る」判定チェッカー</title>
   <style>
     :root {
@@ -52,6 +53,41 @@
       justify-content: space-between;
       align-items: flex-start;
       gap: 10px;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .golushi-header-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: 50% 47%;
+      transform: scale(1.65);
+      transform-origin: 50% 47%;
+      flex-shrink: 0;
+      border: 2px solid var(--accent);
+      background: var(--card-2);
+    }
+
+    .golushi-header-clip {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 2px solid var(--accent);
+      background: var(--card-2);
+    }
+
+    .golushi-header-clip .golushi-header-icon {
+      width: 100%;
+      height: 100%;
+      border: none;
     }
 
     h1 {
@@ -120,6 +156,32 @@
       font-size: 0.88rem;
       color: var(--muted);
       font-weight: 700;
+    }
+
+    .banner-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .golushi-banner-clip {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 2px solid var(--border);
+      background: var(--card-2);
+    }
+
+    .golushi-banner-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 47%;
+      transform: scale(1.65);
+      transform-origin: 50% 47%;
+      display: block;
     }
 
     .rank-badge {
@@ -489,9 +551,14 @@
 <body>
   <div class="app">
     <header>
-      <div>
-        <h1>単勝1倍台 複勝「買う・見送る」判定</h1>
-        <p class="sub">単勝1倍台専用・クラス昇級壁・飛びリスク検出</p>
+      <div class="header-brand">
+        <div class="golushi-header-clip">
+          <img src="umajyo.JPG" alt="ゴルシアイコン" class="golushi-header-icon" />
+        </div>
+        <div>
+          <h1>単勝1倍台 複勝「買う・見送る」判定</h1>
+          <p class="sub">単勝1倍台専用・クラス昇級壁・飛びリスク検出（ゴルシ監修モード）</p>
+        </div>
       </div>
       <button class="btn-ghost" id="resetBtn" type="button">リセット</button>
     </header>
@@ -502,7 +569,12 @@
           <span class="score-num" id="totalScore">0</span>
           <span class="score-denom" id="scoreDenom">/ 100点</span>
         </div>
-        <span class="rank-badge rank-skip" id="rankBadge">見送り推奨</span>
+        <div class="banner-right">
+          <div class="golushi-banner-clip">
+            <img src="umajyo.JPG" alt="ゴルシ判定" class="golushi-banner-img" id="bannerGolushiImg" />
+          </div>
+          <span class="rank-badge rank-skip" id="rankBadge">見送り推奨</span>
+        </div>
       </div>
       <div class="meter">
         <div class="meter-fill" id="meterFill"></div>
@@ -707,7 +779,7 @@
         base: 10.5,
         venueBoost: { kyoto: 2.0, tokyo: 2.0, hanshin: 1.5, nakayama: 0.5, chukyo: 0.5 },
         goingBonus: { good: 1.5, yielding: 0.0, heavy: -1.5 },
-        note: "良馬場の切れ・持続力で安定。重・不良のタフ馬場はやや割引。"
+        note: "良馬場の切れ味と持続力で安定するぜ！重・不良のタフ馬場はちょいと割引だぞ。"
       },
       us_power: {
         id: "us_power",
@@ -715,7 +787,7 @@
         base: 10.5,
         venueBoost: { nakayama: 2.0, tokyo: 1.5, chukyo: 1.5, hanshin: 1.5, kyoto: 0.5 },
         goingBonus: { good: 1.0, yielding: 1.5, heavy: 1.5 },
-        note: "スピードとパワー・ダート適性。道悪や先行力と好相性。"
+        note: "スピードとパワー、ダート適性が売りだぜ！道悪や前めの立ち回りとノリノリで噛み合うぞ。"
       },
       eu_tough: {
         id: "eu_tough",
@@ -723,7 +795,7 @@
         base: 9.5,
         venueBoost: { nakayama: 2.0, hanshin: 2.0, chukyo: 1.5, kyoto: 1.0, tokyo: 0.5 },
         goingBonus: { good: -1.0, yielding: 1.5, heavy: 3.0 },
-        note: "道悪（稍重〜重・不良）や急坂で浮上。良馬場の高速決着はやや割引。"
+        note: "道悪（稍重〜重・不良）や急坂で一気に化けるタイプだぜ！良馬場の高速決着はちょい割引な。"
       },
       roberto_niche: {
         id: "roberto_niche",
@@ -731,7 +803,7 @@
         base: 9.5,
         venueBoost: { nakayama: 2.0, chukyo: 1.5, hanshin: 1.5, kyoto: 0.5, tokyo: 0.0 },
         goingBonus: { good: 0.0, yielding: 1.0, heavy: 2.0 },
-        note: "パワー・スタミナ・特殊条件で浮上しやすい系統。"
+        note: "パワーやスタミナ、クセのある条件でドカンと浮上するニッチ枠だぜ！"
       }
     };
 
@@ -997,7 +1069,7 @@
 
       const oddsPts = state.winOdds === "1.0-1.4" ? 20.0 : 15.0;
       if (state.winOdds === "1.5-1.9") {
-        risks.push("単勝1.5〜1.9倍帯（1倍台前半より取りこぼし注意）");
+        risks.push("単勝1.5〜1.9倍帯（油断するとポロッといくぞ！）");
       }
 
       const classPtsMap = {
@@ -1007,21 +1079,21 @@
       };
       const classPts = classPtsMap[state.raceClass] !== undefined ? classPtsMap[state.raceClass] : 14.0;
       if (state.raceClass === "promoted") {
-        risks.push("昇級初戦（ペース激化で飛びやすい）");
+        risks.push("昇級初戦（ペース上がって吹っ飛ぶやつだぜ！）");
       }
 
       let pastPts = 0;
       if (state.skipPast) {
-        risks.push("初出走・過去走データなし（実戦比較不可）");
+        risks.push("初出走・過去走データなし（やってみなきゃわかんねーぞ！）");
       } else {
         pastPts = state.past.reduce((sum, r, idx) => sum + calcPastRacePts(r, idx, state.going), 0);
         const hasBigLoss = state.past.some((r) => r.diff === "big" && r.rank !== "1");
         const lastRaceFailed = state.past[0].rank === "4+";
         if (lastRaceFailed) {
-          risks.push("前走4着以下（近走リズム不安）");
+          risks.push("前走4着以下（リズム狂ってないか要チェックだぜ！）");
         }
         if (hasBigLoss) {
-          risks.push("着差1.0秒以上の敗戦歴あり");
+          risks.push("着差1.0秒以上の敗戦歴あり（大コケの匂いがするぜ！）");
         }
       }
 
@@ -1047,17 +1119,17 @@
       let comboPenalty = 0;
       if (state.pattern === "closer" && venue.frontBias) {
         comboPenalty += 2.0;
-        risks.push("前有利コース×差し追込（届かず4着リスク）");
+        risks.push("前有利コース×差し追込（届かず4着の定番コースだぜ！）");
       } else if (state.pattern === "closer" && state.field === "large") {
         comboPenalty += 1.5;
-        risks.push("多頭数×後方脚質（馬群捌きリスク）");
+        risks.push("多頭数×後方脚質（馬群で詰まって終わりがちだぜ！）");
       }
       if (state.pattern === "erratic") {
-        risks.push("位置取り不定・出遅れムラあり");
+        risks.push("位置取り不定・出遅れムラあり（気まぐれは俺だけで十分だぜ！）");
       }
       if (state.field === "large" && state.gate === "outer" && venue.frontBias) {
         comboPenalty += 1.5;
-        risks.push("小回り前有利×多頭数外枠（距離ロス大）");
+        risks.push("小回り前有利×多頭数外枠（外回して脚がなくなるぞ！）");
       }
       if (state.raceClass === "promoted" && state.field === "large") {
         comboPenalty += 1.0;
@@ -1085,7 +1157,7 @@
         goingSireBonus = family.goingBonus[state.going] || 0;
         sirePts = Math.min(15, Math.max(0, family.base + boost + goingSireBonus));
         if (state.going === "heavy" && goingSireBonus < 0) {
-          risks.push("重・不良馬場×血統適性マイナス");
+          risks.push("重・不良馬場×血統適性マイナス（泥沼にハマるかもな！）");
         }
       }
 
@@ -1169,8 +1241,8 @@
       document.getElementById("tagSire").textContent = res.isNar ? "地方：血統なし" : res.sirePts + " / 15点";
 
       document.getElementById("pastNote").textContent = state.skipPast
-        ? "初出走・過去走除外モード：過去3走（25点）を除いた残り75点満点を100点満点に換算して評価しています。"
-        : "1倍台でも「着差1.0秒以上の大敗歴」や「前走4着以下」がある場合は飛びリスクとして減点します。";
+        ? "初出走・過去走除外モードだぜ！過去3走（25点）を除いた残り75点満点を100点満点に換算してジャッジするぞ。"
+        : "1倍台でも「着差1.0秒以上の大敗歴」や「前走4着以下」がある場合は飛びリスクとして容赦なく減点するぜ！";
 
       const sireInput = document.getElementById("sireInput");
       const famOverride = document.getElementById("familyOverrideSelect");
@@ -1184,51 +1256,56 @@
 
       const badge = document.getElementById("rankBadge");
       const verdict = document.getElementById("verdictText");
+      const bannerClip = document.querySelector(".golushi-banner-clip");
       badge.className = "rank-badge";
 
       if (res.decision === "buy") {
         badge.classList.add("rank-buy");
         badge.textContent = "買う（GOサイン）";
-        verdict.textContent = "飛びリスクが少なく、軸としての信頼度が高い「買える1倍台」です。";
+        if (bannerClip) bannerClip.style.borderColor = "#22c55e";
+        verdict.textContent = "おおっ、これは文句なしの「買える1倍台」だぜ！飛びの気配も薄けりゃ、素直に軸でいっちまえ！";
       } else if (res.decision === "sub") {
         badge.classList.add("rank-sub");
         badge.textContent = "買える・条件良";
+        if (bannerClip) bannerClip.style.borderColor = "#38bdf8";
         verdict.textContent = state.skipPast
-          ? "過去走なしを除いた条件面（オッズ・枠・脚質・血統）は良好です。当日の気配とパドックを確認して判断してください。"
-          : "大きな死角は見当たりません。当日のパドックや馬場傾向に極端な変化がなければ買い水準です。";
+          ? "過去走なしを除けば、オッズも枠も脚質も血統も上々だぜ！パドックの気配だけチラッと見てGOだ！"
+          : "大きな死角は見当たらないぜ！当日の馬場とパドックにヤバい変化がなければ、しっかり狙えるラインだぞ。";
       } else if (res.decision === "warn") {
         badge.classList.add("rank-warn");
         badge.textContent = "慎重・ケン検討";
-        verdict.textContent = "1倍台でも取りこぼし要素があります。複勝1点勝負は控え、見送りも視野に入れてください。";
+        if (bannerClip) bannerClip.style.borderColor = "#eab308";
+        verdict.textContent = "ふーん、1倍台だからって調子乗ると足元すくわれるかもな？複勝1点ドカンはちょい待て、ケンもアリだぜ！";
       } else {
         badge.classList.add("rank-skip");
         badge.textContent = "見送り推奨";
-        verdict.textContent = "飛びリスクが高めです。このレースの複勝は見送りが賢明です。";
+        if (bannerClip) bannerClip.style.borderColor = "#ef4444";
+        verdict.textContent = "おいおい、飛びリスク盛りだくさんじゃねーか！ここは大人しく見送って、次のウマいレースに温存しとけって！";
       }
 
       const riskList = document.getElementById("riskList");
       if (res.risks.length === 0) {
-        riskList.innerHTML = '<span class="risk-ok">✓ 顕著な飛びリスクなし</span>';
+        riskList.innerHTML = '<span class="risk-ok">✓ 顕著な飛びリスクなし（いい感じだぜ！）</span>';
       } else {
         riskList.innerHTML = res.risks.map((r) => '<span class="risk-tag">⚠ ' + r + '</span>').join("");
       }
 
       const oddsMessages = {
-        "1.0-1.4": "単勝1.0〜1.4倍：断然人気のゾーン。クラス実績と脚質・枠の噛み合いが揃っていれば高い安定感が期待できます。",
-        "1.5-1.9": "単勝1.5〜1.9倍：1倍台後半は相手関係や展開次第で4着もあるため、昇級初戦や後方脚質などのリスクを重視します。"
+        "1.0-1.4": "単勝1.0〜1.4倍：断然人気のど真ん中だぜ！クラス実績と立ち回りが噛み合ってりゃ、かなり頼りになるぞ。",
+        "1.5-1.9": "単勝1.5〜1.9倍：1倍台後半は展開ひとつで4着に飛ぶこともあるからな！昇級初戦や後ろからの馬はしっかり警戒だぜ。"
       };
       document.getElementById("oddsNote").textContent = oddsMessages[state.winOdds];
 
       const classMessages = {
-        proven: "現級実績あり：すでに同クラスで好走しており、ペースや相手関係への対応力が証明されています。",
-        promoted: "昇級初戦：前走より全体の流れが速くなり、先行できずに沈む「1倍台の典型的な飛びパターン」に要注意。",
-        maiden_other: "未勝利・新馬・他：キャリアが浅い馬や別路線組との比較になるため、過信は禁物です。"
+        proven: "現級実績あり：すでに同クラスで好走済みってのはデカいぜ！流れも相手も経験済みなら安心感があるな。",
+        promoted: "昇級初戦：前走よりペースが上がって「あれ？届かない…」って飛ぶ1倍台の王道パターンだぜ！気をつけろよ！",
+        maiden_other: "未勝利・新馬・他：キャリア浅めや別路線組との勝負になるからな！人気だけで飛びつくのは危険だぜ。"
       };
       document.getElementById("classNote").textContent = classMessages[state.raceClass];
 
       const goingName = GOING_LABEL[state.going] || "良";
       if (res.isNar) {
-        document.getElementById("sireNote").innerHTML = '<span class="disabled-hint">NAR地方のため血統評価は適用しません。</span> コース傾向：' + res.venue.bias + ' ｜ 今回馬場：' + goingName;
+        document.getElementById("sireNote").innerHTML = '<span class="disabled-hint">NAR地方だから血統スコアはナシだぜ！</span> コース傾向：' + res.venue.bias + ' ｜ 今回馬場：' + goingName;
       } else {
         const sign = res.goingSireBonus >= 0 ? "+" : "";
         document.getElementById("sireNote").textContent = res.family.note + "（コース補正 +" + res.boost + " / 馬場" + goingName + " " + sign + res.goingSireBonus + "）｜ " + res.venue.bias;
@@ -1241,7 +1318,7 @@
         erratic: "位置不定型"
       };
       document.getElementById("autoStyleTitle").textContent = "立ち回り診断：" + patNames[state.pattern] + " × " + res.venue.name;
-      document.getElementById("autoStyleDesc").textContent = res.venue.bias + "。" + (res.venue.frontBias && state.pattern === "closer" ? "前残り傾向の強いコースで後方脚質は「届かず4着」のリスクが高いです。" : "コース傾向と脚質の大きな矛盾はありません。");
+      document.getElementById("autoStyleDesc").textContent = res.venue.bias + "。" + (res.venue.frontBias && state.pattern === "closer" ? "前残りしやすいコースで差し・追込だと、「あとちょっと届かず4着！」って泣きを見るリスクが高めだぜ！" : "コース傾向と脚質の噛み合いはまずまずだぜ。");
     }
 
     function renderHistory() {
@@ -1252,7 +1329,7 @@
       } catch (e) {}
 
       if (!items.length) {
-        list.innerHTML = '<div class="history-meta">保存された履歴はまだありません。</div>';
+        list.innerHTML = '<div class="history-meta">保存された履歴はまだないぜ。気になったレースをじゃんじゃん記録しとけよ！</div>';
         return;
       }
 
