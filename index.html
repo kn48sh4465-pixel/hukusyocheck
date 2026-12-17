@@ -529,6 +529,47 @@
       font-size: 0.72rem;
     }
 
+    .history-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-del-item {
+      background: var(--bad-soft);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .btn-del-item:active {
+      transform: scale(0.96);
+    }
+
+    .btn-clear-all {
+      background: var(--card-2);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .btn-clear-all:active {
+      transform: scale(0.96);
+    }
+
     .btn-save {
       width: 100%;
       background: var(--accent);
@@ -736,6 +777,7 @@
     <section class="card">
       <div class="card-head">
         <h2 class="card-title">メモ・直近チェック履歴</h2>
+        <button class="btn-clear-all" id="clearAllHistoryBtn" type="button">全削除</button>
       </div>
       <input type="text" id="memoInput" placeholder="例：京都5R 新馬 単1.4 過去走除外" />
       <button class="btn-save" id="saveHistoryBtn" type="button">この判定を履歴に保存</button>
@@ -1321,28 +1363,70 @@
       document.getElementById("autoStyleDesc").textContent = res.venue.bias + "。" + (res.venue.frontBias && state.pattern === "closer" ? "前残りしやすいコースで差し・追込だと、「あとちょっと届かず4着！」って泣きを見るリスクが高めにゃ！" : "コース傾向と脚質の噛み合いはまずまずだにゃ。");
     }
 
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function readHistoryItems() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+        return Array.isArray(raw) ? raw : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function writeHistoryItems(items) {
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(items));
+      } catch (e) {}
+    }
+
     function renderHistory() {
       const list = document.getElementById("historyList");
-      let items = [];
-      try {
-        items = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
-      } catch (e) {}
+      const items = readHistoryItems();
 
       if (!items.length) {
         list.innerHTML = '<div class="history-meta">保存された履歴はまだないにゃ。気になったレースをじゃんじゃん記録しとくにゃ！</div>';
         return;
       }
 
-      list.innerHTML = items.map((h) =>
+      list.innerHTML = items.map((h, idx) =>
         '<div class="history-item">' +
           '<div>' +
-            '<div class="history-main">【' + h.decisionLabel + '】' + (h.memo || h.venueName) + ' — ' + h.score + '点' + (h.skipPast ? '（過去走除外）' : '') + '</div>' +
-            '<div class="history-meta">' + h.venueName + ' / 単' + h.winOdds + ' / ' + h.classLabel + '</div>' +
+            '<div class="history-main">【' + escapeHtml(h.decisionLabel) + '】' + escapeHtml(h.memo || h.venueName) + ' — ' + escapeHtml(h.score) + '点' + (h.skipPast ? '（過去走除外）' : '') + '</div>' +
+            '<div class="history-meta">' + escapeHtml(h.venueName) + ' / 単' + escapeHtml(h.winOdds) + ' / ' + escapeHtml(h.classLabel) + '</div>' +
           '</div>' +
-          '<div class="history-meta">' + h.time + '</div>' +
+          '<div class="history-right">' +
+            '<div class="history-meta">' + escapeHtml(h.time) + '</div>' +
+            '<button class="btn-del-item" type="button" data-del-idx="' + idx + '" aria-label="この履歴を削除">削除</button>' +
+          '</div>' +
         '</div>'
       ).join("");
+
+      list.querySelectorAll(".btn-del-item").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          const idx = Number(e.currentTarget.getAttribute("data-del-idx"));
+          if (Number.isNaN(idx)) return;
+          const next = readHistoryItems().filter((_, i) => i !== idx);
+          writeHistoryItems(next);
+          renderHistory();
+        });
+      });
     }
+
+    document.getElementById("clearAllHistoryBtn").addEventListener("click", () => {
+      const items = readHistoryItems();
+      if (!items.length) return;
+      if (!window.confirm("保存されているチェック履歴をすべて削除するにゃ？")) return;
+      writeHistoryItems([]);
+      renderHistory();
+    });
 
     bindSegGroup("winOddsGroup", "win", "winOdds");
     bindSegGroup("classGroup", "cls", "raceClass");
@@ -1381,10 +1465,7 @@
 
     document.getElementById("saveHistoryBtn").addEventListener("click", () => {
       const res = calcScores();
-      let items = [];
-      try {
-        items = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
-      } catch (e) {}
+      let items = readHistoryItems();
 
       const now = new Date();
       const timeStr = String(now.getMonth() + 1).padStart(2, "0") + "/" +
@@ -1406,9 +1487,7 @@
       });
       items = items.slice(0, 12);
 
-      try {
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(items));
-      } catch (e) {}
+      writeHistoryItems(items);
       renderHistory();
     });
 
