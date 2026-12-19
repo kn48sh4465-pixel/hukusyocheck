@@ -451,8 +451,15 @@
       gap: 8px;
     }
 
+    .race-controls-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
     @media (max-width: 520px) {
-      .race-controls-3 {
+      .race-controls-3,
+      .race-controls-4 {
         grid-template-columns: 1fr;
       }
     }
@@ -676,7 +683,7 @@
       <div class="note-box" id="classNote">前走圧勝の1倍台でも、昇級初戦はペース激化で4着以下に沈む典型パターンだにゃ。</div>
     </section>
 
-    <!-- 3. 過去3走（着順 × 着差3択 × 馬場状態） -->
+    <!-- 3. 過去3走（着順 × 着差3択 × 馬場状態 × 区分） -->
     <section class="card">
       <div class="card-head">
         <h2 class="card-title">3. 過去3走（安定感と大敗履歴）</h2>
@@ -1017,9 +1024,9 @@
         familyOverride: "auto",
         surfaceAptOverride: "auto",
         past: [
-          { rank: "2", diff: "nose", going: "good" },
-          { rank: "1", diff: "mid", going: "good" },
-          { rank: "3", diff: "mid", going: "good" }
+          { rank: "2", diff: "nose", going: "good", source: "local" },
+          { rank: "1", diff: "mid", going: "good", source: "local" },
+          { rank: "3", diff: "mid", going: "good", source: "local" }
         ],
         pattern: "front_stick",
         gate: "inner",
@@ -1040,7 +1047,8 @@
           ? parsed.past.map((p, i) => ({
               rank: p.rank || def.past[i].rank,
               diff: p.diff || def.past[i].diff,
-              going: p.going || def.past[i].going
+              going: p.going || def.past[i].going,
+              source: p.source || def.past[i].source
             }))
           : def.past;
         return Object.assign({}, def, parsed, {
@@ -1090,7 +1098,15 @@
     function calcPastRacePts(race, idx, currentGoing) {
       const maxPt = PAST_WEIGHTS[idx];
       const rankMap = RANK_DIFF_RATIO[race.rank];
-      const ratio = rankMap && rankMap[race.diff] !== undefined ? rankMap[race.diff] : 0.5;
+      let ratio = rankMap && rankMap[race.diff] !== undefined ? rankMap[race.diff] : 0.5;
+      const source = race.source || "local";
+      if (source === "jra_dirt" || source === "jra_turf") {
+        if (race.rank === "4+") {
+          ratio = Math.max(ratio, race.diff === "big" ? 0.45 : 0.65);
+        } else if (race.diff === "big") {
+          ratio = Math.max(ratio, 0.85);
+        }
+      }
       let pts = maxPt * ratio;
       const isGoodRank = race.rank === "1" || race.rank === "2" || race.rank === "3";
       if (race.going === currentGoing && isGoodRank) {
@@ -1125,6 +1141,11 @@
         { v: "yielding", t: "稍重" },
         { v: "heavy", t: "重・不良" }
       ];
+      const sources = [
+        { v: "local", t: "地方" },
+        { v: "jra_dirt", t: "JRAダ" },
+        { v: "jra_turf", t: "JRA芝" }
+      ];
 
       state.past.forEach((item, idx) => {
         const pts = calcPastRacePts(item, idx, state.going);
@@ -1135,7 +1156,13 @@
             '<span>' + labels[idx] + '</span>' +
             '<span class="race-sub-pts">' + (state.skipPast ? "除外" : pts.toFixed(1) + ' / ' + PAST_WEIGHTS[idx] + '点') + '</span>' +
           '</div>' +
-          '<div class="race-controls-3">' +
+          '<div class="race-controls-4">' +
+            '<div>' +
+              '<label>区分</label>' +
+              '<select data-past-idx="' + idx + '" data-past-field="source"' + (state.skipPast ? " disabled" : "") + '>' +
+                sources.map((s) => '<option value="' + s.v + '"' + ((item.source || "local") === s.v ? " selected" : "") + '>' + s.t + '</option>').join("") +
+              '</select>' +
+            '</div>' +
             '<div>' +
               '<label>着順</label>' +
               '<select data-past-idx="' + idx + '" data-past-field="rank"' + (state.skipPast ? " disabled" : "") + '>' +
@@ -1218,13 +1245,17 @@
         risks.push("初出走・過去走データなし（やってみなきゃわかんにゃいぞ！）");
       } else {
         pastPts = state.past.reduce((sum, r, idx) => sum + calcPastRacePts(r, idx, state.going), 0);
-        const hasBigLoss = state.past.some((r) => r.diff === "big" && r.rank !== "1");
-        const lastRaceFailed = state.past[0].rank === "4+";
-        if (lastRaceFailed) {
+        const hasLocalBigLoss = state.past.some((r) => (r.source || "local") === "local" && r.diff === "big" && r.rank !== "1");
+        const lastRaceLocalFailed = (state.past[0].source || "local") === "local" && state.past[0].rank === "4+";
+        const hasJraTurf = state.past.some((r) => r.source === "jra_turf");
+        if (lastRaceLocalFailed) {
           risks.push("前走4着以下（リズム狂ってないか要チェックだにゃ！）");
         }
-        if (hasBigLoss) {
+        if (hasLocalBigLoss) {
           risks.push("着差1.0秒以上の敗戦歴あり（大コケの匂いがするにゃ！）");
+        }
+        if (hasJraTurf) {
+          risks.push("芝からの転入（砂替わり注意だにゃ！）");
         }
       }
 
