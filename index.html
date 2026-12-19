@@ -438,6 +438,40 @@
       margin-bottom: 8px;
       font-size: 0.8rem;
       font-weight: 800;
+      gap: 8px;
+    }
+
+    .race-row-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .race-skip-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin: 0;
+      font-size: 0.72rem;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .race-skip-toggle input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .race-controls-disabled {
+      opacity: 0.42;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
     }
 
     .race-sub-pts {
@@ -1034,9 +1068,9 @@
         familyOverride: "auto",
         surfaceAptOverride: "auto",
         past: [
-          { rank: "2", diff: "nose", going: "good", source: "local" },
-          { rank: "1", diff: "mid", going: "good", source: "local" },
-          { rank: "3", diff: "mid", going: "good", source: "local" }
+          { rank: "2", diff: "nose", going: "good", source: "local", skipped: false },
+          { rank: "1", diff: "mid", going: "good", source: "local", skipped: false },
+          { rank: "3", diff: "mid", going: "good", source: "local", skipped: false }
         ],
         pattern: "front_stick",
         gate: "inner",
@@ -1058,7 +1092,8 @@
               rank: p.rank || def.past[i].rank,
               diff: p.diff || def.past[i].diff,
               going: p.going || def.past[i].going,
-              source: p.source || def.past[i].source
+              source: p.source || def.past[i].source,
+              skipped: Boolean(p.skipped)
             }))
           : def.past;
         const winOddsMap = { "1.0-1.4": "1.0-1.3", "1.5-1.9": "1.7-1.9" };
@@ -1129,6 +1164,10 @@
       return Math.min(maxPt, Math.max(0, Math.round(pts * 10) / 10));
     }
 
+    function getActivePastWeightSum() {
+      return state.past.reduce((sum, r, idx) => sum + (r.skipped ? 0 : PAST_WEIGHTS[idx]), 0);
+    }
+
     function renderPastRaces() {
       const container = document.getElementById("pastRacesContainer");
       container.innerHTML = "";
@@ -1162,41 +1201,56 @@
       ];
 
       state.past.forEach((item, idx) => {
+        const isSkipped = state.skipPast || Boolean(item.skipped);
         const pts = calcPastRacePts(item, idx, state.going);
         const row = document.createElement("div");
         row.className = "race-row";
         row.innerHTML =
           '<div class="race-row-top">' +
             '<span>' + labels[idx] + '</span>' +
-            '<span class="race-sub-pts">' + (state.skipPast ? "除外" : pts.toFixed(1) + ' / ' + PAST_WEIGHTS[idx] + '点') + '</span>' +
+            '<div class="race-row-right">' +
+              '<label class="race-skip-toggle">' +
+                '<input type="checkbox" data-past-skip="' + idx + '"' + (item.skipped ? " checked" : "") + (state.skipPast ? " disabled" : "") + ' />' +
+                '<span>なし（除外）</span>' +
+              '</label>' +
+              '<span class="race-sub-pts">' + (isSkipped ? "除外" : pts.toFixed(1) + ' / ' + PAST_WEIGHTS[idx] + '点') + '</span>' +
+            '</div>' +
           '</div>' +
-          '<div class="race-controls-4">' +
+          '<div class="race-controls-4' + (item.skipped ? " race-controls-disabled" : "") + '">' +
             '<div>' +
               '<label>区分</label>' +
-              '<select data-past-idx="' + idx + '" data-past-field="source"' + (state.skipPast ? " disabled" : "") + '>' +
+              '<select data-past-idx="' + idx + '" data-past-field="source"' + (isSkipped ? " disabled" : "") + '>' +
                 sources.map((s) => '<option value="' + s.v + '"' + ((item.source || "local") === s.v ? " selected" : "") + '>' + s.t + '</option>').join("") +
               '</select>' +
             '</div>' +
             '<div>' +
               '<label>着順</label>' +
-              '<select data-past-idx="' + idx + '" data-past-field="rank"' + (state.skipPast ? " disabled" : "") + '>' +
+              '<select data-past-idx="' + idx + '" data-past-field="rank"' + (isSkipped ? " disabled" : "") + '>' +
                 ranks.map((r) => '<option value="' + r.v + '"' + (item.rank === r.v ? " selected" : "") + '>' + r.t + '</option>').join("") +
               '</select>' +
             '</div>' +
             '<div>' +
               '<label>着差</label>' +
-              '<select data-past-idx="' + idx + '" data-past-field="diff"' + (state.skipPast ? " disabled" : "") + '>' +
+              '<select data-past-idx="' + idx + '" data-past-field="diff"' + (isSkipped ? " disabled" : "") + '>' +
                 diffs.map((d) => '<option value="' + d.v + '"' + (item.diff === d.v ? " selected" : "") + '>' + d.t + '</option>').join("") +
               '</select>' +
             '</div>' +
             '<div>' +
               '<label>馬場状態</label>' +
-              '<select data-past-idx="' + idx + '" data-past-field="going"' + (state.skipPast ? " disabled" : "") + '>' +
+              '<select data-past-idx="' + idx + '" data-past-field="going"' + (isSkipped ? " disabled" : "") + '>' +
                 goings.map((g) => '<option value="' + g.v + '"' + (item.going === g.v ? " selected" : "") + '>' + g.t + '</option>').join("") +
               '</select>' +
             '</div>' +
           '</div>';
         container.appendChild(row);
+      });
+
+      container.querySelectorAll("input[data-past-skip]").forEach((chk) => {
+        chk.addEventListener("change", (e) => {
+          const idx = Number(e.target.getAttribute("data-past-skip"));
+          state.past[idx].skipped = e.target.checked;
+          updateAll();
+        });
       });
 
       container.querySelectorAll("select").forEach((sel) => {
@@ -1273,14 +1327,18 @@
         risks.push("昇級初戦（ペース上がって吹っ飛ぶやつだにゃ！）");
       }
 
+      const activePastWeightSum = state.skipPast ? 0 : getActivePastWeightSum();
+      const isPastExcluded = state.skipPast || activePastWeightSum === 0;
       let pastPts = 0;
-      if (state.skipPast) {
+      if (isPastExcluded) {
         risks.push("初出走・過去走データなし（やってみなきゃわかんにゃいぞ！）");
       } else {
-        pastPts = state.past.reduce((sum, r, idx) => sum + calcPastRacePts(r, idx, state.going), 0);
-        const hasLocalBigLoss = state.past.some((r) => (r.source || "local") === "local" && r.diff === "big" && r.rank !== "1");
-        const lastRaceLocalFailed = (state.past[0].source || "local") === "local" && state.past[0].rank === "4+";
-        const hasJraTurf = state.past.some((r) => r.source === "jra_turf");
+        const rawPastPts = state.past.reduce((sum, r, idx) => sum + (r.skipped ? 0 : calcPastRacePts(r, idx, state.going)), 0);
+        pastPts = Math.round(((rawPastPts / activePastWeightSum) * 25.0) * 10) / 10;
+        const activeRaces = state.past.filter((r) => !r.skipped);
+        const hasLocalBigLoss = activeRaces.some((r) => (r.source || "local") === "local" && r.diff === "big" && r.rank !== "1");
+        const lastRaceLocalFailed = (activeRaces[0].source || "local") === "local" && activeRaces[0].rank === "4+";
+        const hasJraTurf = activeRaces.some((r) => r.source === "jra_turf");
         if (lastRaceLocalFailed) {
           risks.push("前走4着以下（リズム狂ってないか要チェックだにゃ！）");
         }
@@ -1371,8 +1429,8 @@
         }
       }
 
-      const rawMax = state.skipPast ? 75 : 100;
-      const rawEarned = oddsPts + classPts + (state.skipPast ? 0 : pastPts) + styleGatePts + sirePts;
+      const rawMax = isPastExcluded ? 75 : 100;
+      const rawEarned = oddsPts + classPts + (isPastExcluded ? 0 : pastPts) + styleGatePts + sirePts;
       const total = Math.round(((rawEarned / rawMax) * 100) * 10) / 10;
 
       let decision = "skip";
@@ -1399,6 +1457,8 @@
         oddsPts: Math.round(oddsPts * 10) / 10,
         classPts: Math.round(classPts * 10) / 10,
         pastPts: Math.round(pastPts * 10) / 10,
+        isPastExcluded: isPastExcluded,
+        activePastWeightSum: activePastWeightSum,
         styleGatePts: Math.round(styleGatePts * 10) / 10,
         sirePts: Math.round(sirePts * 10) / 10,
         rawEarned: Math.round(rawEarned * 10) / 10,
@@ -1438,24 +1498,28 @@
       const res = calcScores();
 
       document.getElementById("totalScore").textContent = res.total.toFixed(1).replace(/\.0$/, "");
-      document.getElementById("scoreDenom").textContent = state.skipPast
+      document.getElementById("scoreDenom").textContent = res.isPastExcluded
         ? "/ 100点換算（過去走除外 " + res.rawEarned + "/75点）"
         : "/ 100点";
       document.getElementById("meterFill").style.width = Math.min(100, Math.max(0, res.total)) + "%";
 
       document.getElementById("ptOdds").textContent = res.oddsPts + "/20";
       document.getElementById("ptClass").textContent = res.classPts + "/20";
-      document.getElementById("ptPast").textContent = state.skipPast ? "除外" : res.pastPts + "/25";
+      document.getElementById("ptPast").textContent = res.isPastExcluded ? "除外" : res.pastPts + "/25";
       document.getElementById("ptStyleGate").textContent = res.styleGatePts + "/20";
       document.getElementById("ptSire").textContent = res.isNar ? "地方対象外" : res.sirePts + "/15";
 
       document.getElementById("tagOdds").textContent = res.oddsPts + " / 20点";
       document.getElementById("tagClass").textContent = res.classPts + " / 20点";
-      document.getElementById("tagPast").textContent = res.skipPast ? "評価除外（75点満点換算）" : res.pastPts + " / 25点";
+      document.getElementById("tagPast").textContent = res.isPastExcluded
+        ? "評価除外（75点満点換算）"
+        : res.activePastWeightSum < 25
+          ? res.pastPts + " / 25点（" + res.activePastWeightSum + "点換算）"
+          : res.pastPts + " / 25点";
       document.getElementById("tagStyleGate").textContent = res.styleGatePts + " / 20点";
       document.getElementById("tagSire").textContent = res.isNar ? "地方：血統なし" : res.sirePts + " / 15点";
 
-      document.getElementById("pastNote").textContent = state.skipPast
+      document.getElementById("pastNote").textContent = res.isPastExcluded
         ? "初出走・過去走除外モードだにゃ！過去3走（25点）を除いた残り75点満点を100点満点に換算してジャッジするにゃ。"
         : "1倍台でも「着差1.0秒以上の大敗歴」や「前走4着以下」がある場合は飛びリスクとして容赦なく減点するにゃ！";
 
@@ -1489,7 +1553,7 @@
         badge.classList.add("rank-sub");
         badge.textContent = "買える・条件良";
         if (bannerClip) bannerClip.style.borderColor = "#38bdf8";
-        verdict.textContent = state.skipPast
+        verdict.textContent = res.isPastExcluded
           ? "過去走なしを除けば、オッズも枠も脚質も血統も上々だにゃ！パドックの気配だけチラッと見てGOだにゃ！"
           : "大きな死角は見当たらないにゃ！当日の馬場とパドックに気になるところがなければ、しっかり狙えるラインだにゃ。";
       } else if (res.decision === "warn") {
@@ -1671,7 +1735,7 @@
         classLabel: classMap[state.raceClass] || "",
         decisionLabel: decisionMap[res.decision] || "見送り",
         score: res.total,
-        skipPast: state.skipPast,
+        skipPast: res.isPastExcluded,
         time: timeStr
       });
       items = items.slice(0, 12);
