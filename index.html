@@ -748,6 +748,26 @@
         </div>
       </div>
 
+      <div class="field-grid" style="margin-bottom: 10px;">
+        <div>
+          <label>コース種別（芝／ダート）</label>
+          <div class="seg-group seg-2" id="surfaceGroup">
+            <button class="seg-btn" data-surface="turf" type="button">芝</button>
+            <button class="seg-btn" data-surface="dirt" type="button">ダート</button>
+          </div>
+        </div>
+        <div>
+          <label for="surfaceAptOverrideSelect">種牡馬の芝・ダート適性（未登録時手動）</label>
+          <select id="surfaceAptOverrideSelect">
+            <option value="auto">自動判定に従う</option>
+            <option value="turf">芝向き</option>
+            <option value="dirt">ダート向き</option>
+            <option value="both">両方OK</option>
+            <option value="unknown">不明（中立）</option>
+          </select>
+        </div>
+      </div>
+
       <div class="field-grid">
         <div>
           <label for="sireInput">種牡馬名を入力（JRA自動分類）</label>
@@ -758,6 +778,7 @@
           <label for="familyOverrideSelect">系統（自動判定・手動変更可）</label>
           <select id="familyOverrideSelect">
             <option value="auto">自動判定に従う</option>
+            <option value="unknown">不明（中立）</option>
             <option value="sunday_main">サンデー系・主流</option>
             <option value="us_power">米国型・ミスプロ系</option>
             <option value="eu_tough">欧州型・ノーザンダンサー系</option>
@@ -815,6 +836,14 @@
     ];
 
     const FAMILIES = {
+      unknown: {
+        id: "unknown",
+        label: "不明（中立）",
+        base: 10.5,
+        venueBoost: { kyoto: 0, tokyo: 0, hanshin: 0, nakayama: 0, chukyo: 0 },
+        goingBonus: { good: 0, yielding: 0, heavy: 0 },
+        note: "未登録・中立扱いだにゃ！系統の加点・減点は入れずにフラットに見るにゃ。"
+      },
       sunday_main: {
         id: "sunday_main",
         label: "サンデー系・主流",
@@ -849,33 +878,82 @@
       }
     };
 
+    const SURFACE_APT_LABEL = {
+      turf: "芝向き",
+      dirt: "ダート向き",
+      both: "両方OK",
+      unknown: "不明（中立）"
+    };
+
     const SIRE_DICTIONARY = {
-      "キズナ": "sunday_main", "エピファネイア": "sunday_main", "ドゥラメンテ": "sunday_main",
-      "ハーツクライ": "sunday_main", "オルフェーヴル": "sunday_main", "ゴールドシップ": "sunday_main",
-      "ディープインパクト": "sunday_main", "キタサンブラック": "sunday_main", "イクイノックス": "sunday_main",
-      "コントレイル": "sunday_main", "サトノダイヤモンド": "sunday_main", "ルーラーシップ": "sunday_main",
-      "リアルスティール": "sunday_main", "スワーヴリチャード": "sunday_main", "レイデオロ": "sunday_main",
-      "モーリス": "sunday_main", "ダイワメジャー": "sunday_main", "ジャスタウェイ": "sunday_main",
-      "シルバーステート": "sunday_main", "ブラックタイド": "sunday_main", "ステイゴールド": "sunday_main",
-      "マンハッタンカフェ": "sunday_main", "ネオユニヴァース": "sunday_main", "ゼンノロブロイ": "sunday_main",
-      "ドレフォン": "us_power", "ヘニーヒューズ": "us_power", "シニスターミニスター": "us_power",
-      "ロードカナロア": "us_power", "キングカメハメハ": "us_power", "パイロ": "us_power",
-      "マインドユアビスケッツ": "us_power", "アジアエクスプレス": "us_power", "コパノリッキー": "us_power",
-      "ホッコータルマエ": "us_power", "カレンブラックヒル": "us_power", "イスラボニータ": "us_power",
-      "アメリカンファラオ": "us_power", "マクフィ": "us_power", "シャンハイボビー": "us_power",
-      "アニマルキングダム": "us_power", "サウスヴィグラス": "us_power", "フリオーソ": "us_power",
-      "エスポワールシチー": "us_power", "スマートファルコン": "us_power",
-      "ハービンジャー": "eu_tough", "ディープブリランテ": "eu_tough", "フランケル": "eu_tough",
-      "ガリレオ": "eu_tough", "バゴ": "eu_tough", "ワークフォース": "eu_tough",
-      "ノヴェリスト": "eu_tough", "エイシンフラッシュ": "eu_tough", "クロフネ": "eu_tough",
-      "ヴァーミリアン": "eu_tough", "ベルシャザール": "eu_tough", "ダノンバラード": "eu_tough",
-      "ミッキーアイル": "eu_tough",
-      "スクリーンヒーロー": "roberto_niche", "シンボリクリスエス": "roberto_niche",
-      "グラスワンダー": "roberto_niche", "タニノギムレット": "roberto_niche",
-      "ウインバリアシオン": "roberto_niche", "ゴールドアクター": "roberto_niche",
-      "ナカヤマフェスタ": "roberto_niche", "フェノーメノ": "roberto_niche",
-      "トーセンジョーダン": "roberto_niche", "アドマイヤムーン": "roberto_niche",
-      "メイショウサムソン": "roberto_niche"
+      "キズナ": { family: "sunday_main", surface: "turf" },
+      "エピファネイア": { family: "sunday_main", surface: "turf" },
+      "ドゥラメンテ": { family: "us_power", surface: "both" },
+      "ハーツクライ": { family: "sunday_main", surface: "turf" },
+      "オルフェーヴル": { family: "sunday_main", surface: "turf" },
+      "ゴールドシップ": { family: "sunday_main", surface: "turf" },
+      "ディープインパクト": { family: "sunday_main", surface: "turf" },
+      "キタサンブラック": { family: "sunday_main", surface: "turf" },
+      "イクイノックス": { family: "sunday_main", surface: "turf" },
+      "コントレイル": { family: "sunday_main", surface: "turf" },
+      "サトノダイヤモンド": { family: "sunday_main", surface: "turf" },
+      "ルーラーシップ": { family: "eu_tough", surface: "turf" },
+      "リアルスティール": { family: "sunday_main", surface: "both" },
+      "スワーヴリチャード": { family: "sunday_main", surface: "turf" },
+      "レイデオロ": { family: "sunday_main", surface: "turf" },
+      "モーリス": { family: "roberto_niche", surface: "both" },
+      "ダイワメジャー": { family: "sunday_main", surface: "turf" },
+      "ジャスタウェイ": { family: "sunday_main", surface: "turf" },
+      "シルバーステート": { family: "sunday_main", surface: "turf" },
+      "ブラックタイド": { family: "sunday_main", surface: "turf" },
+      "ステイゴールド": { family: "sunday_main", surface: "turf" },
+      "マンハッタンカフェ": { family: "sunday_main", surface: "turf" },
+      "ネオユニヴァース": { family: "sunday_main", surface: "turf" },
+      "ゼンノロブロイ": { family: "sunday_main", surface: "turf" },
+      "ドレフォン": { family: "us_power", surface: "both" },
+      "ヘニーヒューズ": { family: "us_power", surface: "dirt" },
+      "シニスターミニスター": { family: "us_power", surface: "dirt" },
+      "ロードカナロア": { family: "us_power", surface: "both" },
+      "キングカメハメハ": { family: "us_power", surface: "both" },
+      "パイロ": { family: "us_power", surface: "dirt" },
+      "マインドユアビスケッツ": { family: "us_power", surface: "both" },
+      "アジアエクスプレス": { family: "us_power", surface: "dirt" },
+      "コパノリッキー": { family: "us_power", surface: "dirt" },
+      "ホッコータルマエ": { family: "us_power", surface: "dirt" },
+      "カレンブラックヒル": { family: "sunday_main", surface: "turf" },
+      "イスラボニータ": { family: "sunday_main", surface: "both" },
+      "アメリカンファラオ": { family: "us_power", surface: "dirt" },
+      "マクフィ": { family: "eu_tough", surface: "turf" },
+      "シャンハイボビー": { family: "us_power", surface: "dirt" },
+      "アニマルキングダム": { family: "us_power", surface: "both" },
+      "サウスヴィグラス": { family: "us_power", surface: "dirt" },
+      "フリオーソ": { family: "us_power", surface: "dirt" },
+      "エスポワールシチー": { family: "sunday_main", surface: "dirt" },
+      "スマートファルコン": { family: "sunday_main", surface: "dirt" },
+      "ハービンジャー": { family: "eu_tough", surface: "turf" },
+      "ディープブリランテ": { family: "sunday_main", surface: "turf" },
+      "フランケル": { family: "eu_tough", surface: "turf" },
+      "ガリレオ": { family: "eu_tough", surface: "turf" },
+      "バゴ": { family: "eu_tough", surface: "turf" },
+      "ワークフォース": { family: "eu_tough", surface: "turf" },
+      "ノヴェリスト": { family: "eu_tough", surface: "turf" },
+      "エイシンフラッシュ": { family: "sunday_main", surface: "turf" },
+      "クロフネ": { family: "eu_tough", surface: "both" },
+      "ヴァーミリアン": { family: "sunday_main", surface: "dirt" },
+      "ベルシャザール": { family: "us_power", surface: "dirt" },
+      "ダノンバラード": { family: "sunday_main", surface: "turf" },
+      "ミッキーアイル": { family: "sunday_main", surface: "turf" },
+      "スクリーンヒーロー": { family: "roberto_niche", surface: "turf" },
+      "シンボリクリスエス": { family: "roberto_niche", surface: "turf" },
+      "グラスワンダー": { family: "roberto_niche", surface: "turf" },
+      "タニノギムレット": { family: "roberto_niche", surface: "turf" },
+      "ウインバリアシオン": { family: "sunday_main", surface: "turf" },
+      "ゴールドアクター": { family: "roberto_niche", surface: "turf" },
+      "ナカヤマフェスタ": { family: "sunday_main", surface: "turf" },
+      "フェノーメノ": { family: "sunday_main", surface: "turf" },
+      "トーセンジョーダン": { family: "sunday_main", surface: "turf" },
+      "アドマイヤムーン": { family: "sunday_main", surface: "turf" },
+      "メイショウサムソン": { family: "sunday_main", surface: "turf" }
     };
 
     function normalizeSireName(raw) {
@@ -885,28 +963,33 @@
     function detectSireFamily(rawName) {
       const cleaned = (rawName || "").trim();
       const norm = normalizeSireName(cleaned);
-      if (!norm) return { familyId: "sunday_main", method: "未入力（既定：サンデー系）" };
-      if (SIRE_DICTIONARY[cleaned]) return { familyId: SIRE_DICTIONARY[cleaned], method: "辞書完全一致" };
-
-      for (const [dictName, famId] of Object.entries(SIRE_DICTIONARY)) {
-        if (normalizeSireName(dictName) === norm) return { familyId: famId, method: "表記ゆれ一致" };
+      if (!norm) return { familyId: "unknown", surfaceApt: "unknown", method: "未入力（中立）" };
+      if (SIRE_DICTIONARY[cleaned]) {
+        const entry = SIRE_DICTIONARY[cleaned];
+        return { familyId: entry.family, surfaceApt: entry.surface, method: "辞書完全一致" };
       }
-      for (const [dictName, famId] of Object.entries(SIRE_DICTIONARY)) {
-        const dNorm = normalizeSireName(dictName);
-        if (norm.length >= 2 && (norm.includes(dNorm) || dNorm.includes(norm))) {
-          return { familyId: famId, method: "辞書近似（" + dictName + "）" };
+
+      for (const [dictName, entry] of Object.entries(SIRE_DICTIONARY)) {
+        if (normalizeSireName(dictName) === norm) {
+          return { familyId: entry.family, surfaceApt: entry.surface, method: "表記ゆれ一致" };
         }
       }
-      if (/ファラオ|ミニスター|ヒューズ|ダート|キング|ビスケッツ|リッキー|タルマエ|ファルコン|シチー|ヴィグラス|フリオーソ/.test(norm)) {
-        return { familyId: "us_power", method: "特徴ワード推測（米国寄り）" };
+      for (const [dictName, entry] of Object.entries(SIRE_DICTIONARY)) {
+        const dNorm = normalizeSireName(dictName);
+        if (norm.length >= 2 && (norm.includes(dNorm) || dNorm.includes(norm))) {
+          return { familyId: entry.family, surfaceApt: entry.surface, method: "辞書近似（" + dictName + "）" };
+        }
+      }
+      if (/ファラオ|ミニスター|ヒューズ|ダート|ビスケッツ|リッキー|タルマエ|ファルコン|シチー|ヴィグラス|フリオーソ/.test(norm)) {
+        return { familyId: "us_power", surfaceApt: "dirt", method: "特徴ワード推測（米国・ダート寄り）" };
       }
       if (/ハービン|ブリランテ|フランケル|ガリレオ|フラッシュ|クロフネ|ヴァーミリアン|バゴ|ノヴェリスト/.test(norm)) {
-        return { familyId: "eu_tough", method: "特徴ワード推測（欧州寄り）" };
+        return { familyId: "eu_tough", surfaceApt: "turf", method: "特徴ワード推測（欧州寄り）" };
       }
       if (/スクリーン|クリスエス|グラス|ギムレット|サムソン|フェスタ|バリアシオン|ロベルト/.test(norm)) {
-        return { familyId: "roberto_niche", method: "特徴ワード推測（ロベルト・ニッチ）" };
+        return { familyId: "roberto_niche", surfaceApt: "turf", method: "特徴ワード推測（ロベルト・ニッチ）" };
       }
-      return { familyId: "roberto_niche", method: "未登録馬（ニッチ・その他分類）" };
+      return { familyId: "unknown", surfaceApt: "unknown", method: "未登録馬（手動選択・中立）" };
     }
 
     const PAST_WEIGHTS = [9.0, 8.0, 8.0];
@@ -928,9 +1011,11 @@
         raceClass: "proven",
         skipPast: false,
         venueId: "kyoto",
+        surface: "turf",
         going: "good",
         sireName: "キズナ",
         familyOverride: "auto",
+        surfaceAptOverride: "auto",
         past: [
           { rank: "2", diff: "nose", going: "good" },
           { rank: "1", diff: "mid", going: "good" },
@@ -960,6 +1045,8 @@
           : def.past;
         return Object.assign({}, def, parsed, {
           skipPast: Boolean(parsed.skipPast),
+          surface: parsed.surface || def.surface,
+          surfaceAptOverride: parsed.surfaceAptOverride || def.surfaceAptOverride,
           past: past
         });
       } catch (e) {
@@ -997,6 +1084,7 @@
       venueSelect.value = state.venueId;
       document.getElementById("sireInput").value = state.sireName || "";
       document.getElementById("familyOverrideSelect").value = state.familyOverride || "auto";
+      document.getElementById("surfaceAptOverrideSelect").value = state.surfaceAptOverride || "auto";
     }
 
     function calcPastRacePts(race, idx, currentGoing) {
@@ -1107,6 +1195,7 @@
     function calcScores() {
       const venue = VENUES.find((v) => v.id === state.venueId) || VENUES[0];
       const isNar = venue.group === "NAR地方";
+      const effectiveSurface = isNar ? "dirt" : state.surface;
       const risks = [];
 
       const oddsPts = state.winOdds === "1.0-1.4" ? 20.0 : 15.0;
@@ -1183,21 +1272,36 @@
       const effectiveFamilyId = state.familyOverride && state.familyOverride !== "auto"
         ? state.familyOverride
         : autoRes.familyId;
-      const family = FAMILIES[effectiveFamilyId] || FAMILIES.sunday_main;
-      const autoFamLabel = FAMILIES[autoRes.familyId] ? FAMILIES[autoRes.familyId].label : "";
-      const methodLabel = state.familyOverride && state.familyOverride !== "auto"
-        ? "手動上書き（自動：" + autoFamLabel + "）"
+      const family = FAMILIES[effectiveFamilyId] || FAMILIES.unknown;
+
+      const effectiveSurfaceApt = state.surfaceAptOverride && state.surfaceAptOverride !== "auto"
+        ? state.surfaceAptOverride
+        : autoRes.surfaceApt;
+
+      const autoFamLabel = FAMILIES[autoRes.familyId] ? FAMILIES[autoRes.familyId].label : "不明（中立）";
+      const autoSurfLabel = SURFACE_APT_LABEL[autoRes.surfaceApt] || "不明（中立）";
+      const methodLabel = (state.familyOverride !== "auto" || state.surfaceAptOverride !== "auto")
+        ? "手動上書き（自動：" + autoFamLabel + "／" + autoSurfLabel + "）"
         : autoRes.method;
 
       let sirePts = 0;
       let boost = 0;
       let goingSireBonus = 0;
+      let surfaceBonus = 0;
       if (isNar) {
         sirePts = state.going === "good" ? 11.0 : 10.0;
       } else {
-        boost = family.venueBoost[venue.id] || 0;
-        goingSireBonus = family.goingBonus[state.going] || 0;
-        sirePts = Math.min(15, Math.max(0, family.base + boost + goingSireBonus));
+        boost = effectiveFamilyId === "unknown" ? 0 : (family.venueBoost[venue.id] || 0);
+        goingSireBonus = effectiveFamilyId === "unknown" ? 0 : (family.goingBonus[state.going] || 0);
+        if (effectiveSurfaceApt === "both" || effectiveSurfaceApt === "unknown") {
+          surfaceBonus = 0;
+        } else if (effectiveSurfaceApt === effectiveSurface) {
+          surfaceBonus = 1.5;
+        } else {
+          surfaceBonus = -2.5;
+          risks.push((effectiveSurface === "turf" ? "芝" : "ダート") + "戦で" + SURFACE_APT_LABEL[effectiveSurfaceApt] + "種牡馬（適性ズレに注意だにゃ！）");
+        }
+        sirePts = Math.min(15, Math.max(0, family.base + boost + goingSireBonus + surfaceBonus));
         if (state.going === "heavy" && goingSireBonus < 0) {
           risks.push("重・不良馬場×血統適性マイナス（泥沼にハマるかもにゃ！）");
         }
@@ -1221,10 +1325,13 @@
       return {
         venue: venue,
         family: family,
+        effectiveSurface: effectiveSurface,
+        effectiveSurfaceApt: effectiveSurfaceApt,
         methodLabel: methodLabel,
         isNar: isNar,
         boost: boost,
         goingSireBonus: goingSireBonus,
+        surfaceBonus: surfaceBonus,
         oddsPts: Math.round(oddsPts * 10) / 10,
         classPts: Math.round(classPts * 10) / 10,
         pastPts: Math.round(pastPts * 10) / 10,
@@ -1244,6 +1351,7 @@
       syncSegButtons("winOddsGroup", "win", state.winOdds);
       syncSegButtons("classGroup", "cls", state.raceClass);
       syncSegButtons("goingGroup", "going", state.going);
+      syncSegButtons("surfaceGroup", "surface", state.surface);
       syncSegButtons("patternGroup", "pat", state.pattern);
       syncSegButtons("gateGroup", "gate", state.gate);
       syncSegButtons("fieldGroup", "field", state.field);
@@ -1278,7 +1386,7 @@
 
       document.getElementById("tagOdds").textContent = res.oddsPts + " / 20点";
       document.getElementById("tagClass").textContent = res.classPts + " / 20点";
-      document.getElementById("tagPast").textContent = state.skipPast ? "評価除外（75点満点換算）" : res.pastPts + " / 25点";
+      document.getElementById("tagPast").textContent = res.skipPast ? "評価除外（75点満点換算）" : res.pastPts + " / 25点";
       document.getElementById("tagStyleGate").textContent = res.styleGatePts + " / 20点";
       document.getElementById("tagSire").textContent = res.isNar ? "地方：血統なし" : res.sirePts + " / 15点";
 
@@ -1288,12 +1396,18 @@
 
       const sireInput = document.getElementById("sireInput");
       const famOverride = document.getElementById("familyOverrideSelect");
+      const surfAptOverride = document.getElementById("surfaceAptOverrideSelect");
       sireInput.disabled = res.isNar;
       famOverride.disabled = res.isNar;
+      surfAptOverride.disabled = res.isNar;
+
+      document.querySelectorAll("#surfaceGroup .seg-btn").forEach((btn) => {
+        btn.disabled = res.isNar;
+      });
 
       document.getElementById("detectedFamilyPill").textContent = res.isNar
         ? "NAR地方：血統評価なし"
-        : "自動判定：" + res.family.label;
+        : "自動判定：" + res.family.label + "／" + (SURFACE_APT_LABEL[res.effectiveSurfaceApt] || "不明（中立）");
       document.getElementById("matchMethodText").textContent = res.isNar ? "対象外" : res.methodLabel;
 
       const badge = document.getElementById("rankBadge");
@@ -1346,11 +1460,13 @@
       document.getElementById("classNote").textContent = classMessages[state.raceClass];
 
       const goingName = GOING_LABEL[state.going] || "良";
+      const surfaceName = res.effectiveSurface === "dirt" ? "ダート" : "芝";
       if (res.isNar) {
         document.getElementById("sireNote").innerHTML = '<span class="disabled-hint">NAR地方だから血統スコアはナシだにゃ！</span> コース傾向：' + res.venue.bias + ' ｜ 今回馬場：' + goingName;
       } else {
         const sign = res.goingSireBonus >= 0 ? "+" : "";
-        document.getElementById("sireNote").textContent = res.family.note + "（コース補正 +" + res.boost + " / 馬場" + goingName + " " + sign + res.goingSireBonus + "）｜ " + res.venue.bias;
+        const surfSign = res.surfaceBonus >= 0 ? "+" : "";
+        document.getElementById("sireNote").textContent = res.family.note + "（コース補正 +" + res.boost + " / " + surfaceName + "適性 " + surfSign + res.surfaceBonus + " / 馬場" + goingName + " " + sign + res.goingSireBonus + "）｜ " + res.venue.bias;
       }
 
       const patNames = {
@@ -1431,6 +1547,7 @@
     bindSegGroup("winOddsGroup", "win", "winOdds");
     bindSegGroup("classGroup", "cls", "raceClass");
     bindSegGroup("goingGroup", "going", "going");
+    bindSegGroup("surfaceGroup", "surface", "surface");
     bindSegGroup("patternGroup", "pat", "pattern");
     bindSegGroup("gateGroup", "gate", "gate");
     bindSegGroup("fieldGroup", "field", "field");
@@ -1455,6 +1572,11 @@
 
     document.getElementById("familyOverrideSelect").addEventListener("change", (e) => {
       state.familyOverride = e.target.value;
+      updateAll();
+    });
+
+    document.getElementById("surfaceAptOverrideSelect").addEventListener("change", (e) => {
+      state.surfaceAptOverride = e.target.value;
       updateAll();
     });
 
@@ -1496,6 +1618,7 @@
       document.getElementById("venueSelect").value = state.venueId;
       document.getElementById("sireInput").value = state.sireName;
       document.getElementById("familyOverrideSelect").value = state.familyOverride;
+      document.getElementById("surfaceAptOverrideSelect").value = state.surfaceAptOverride;
       updateAll();
     });
 
