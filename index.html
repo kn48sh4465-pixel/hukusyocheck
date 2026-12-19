@@ -1403,7 +1403,7 @@
     function calcScores() {
       const venue = VENUES.find((v) => v.id === state.venueId) || VENUES[0];
       const isNar = venue.group === "NAR地方";
-      const effectiveSurface = isNar ? "dirt" : state.surface;
+      const effectiveSurface = state.surface;
       const risks = [];
 
       const oddsBaseMap = {
@@ -1648,7 +1648,7 @@
       surfAptOverride.disabled = res.isNar;
 
       document.querySelectorAll("#surfaceGroup .seg-btn").forEach((btn) => {
-        btn.disabled = res.isNar;
+        btn.disabled = false;
       });
 
       document.getElementById("detectedFamilyPill").textContent = res.isNar
