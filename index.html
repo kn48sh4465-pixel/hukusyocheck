@@ -1433,7 +1433,7 @@
         if (hasLocalBigLoss) {
           risks.push("着差1.0秒以上の敗戦歴あり（大コケの匂いがするにゃ！）");
         }
-        if (hasJraTurf) {
+        if (hasJraTurf && effectiveSurface === "dirt") {
           risks.push("芝からの転入（砂替わり注意だにゃ！）");
         }
       }
