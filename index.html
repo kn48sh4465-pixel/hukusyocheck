@@ -491,9 +491,16 @@
       gap: 8px;
     }
 
+    .race-controls-5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
     @media (max-width: 520px) {
       .race-controls-3,
-      .race-controls-4 {
+      .race-controls-4,
+      .race-controls-5 {
         grid-template-columns: 1fr;
       }
     }
@@ -1140,9 +1147,9 @@
         familyOverride: "auto",
         surfaceAptOverride: "auto",
         past: [
-          { rank: "2", diff: "nose", going: "good", source: "local", skipped: false },
-          { rank: "1", diff: "mid", going: "good", source: "local", skipped: false },
-          { rank: "3", diff: "mid", going: "good", source: "local", skipped: false }
+          { rank: "2", diff: "nose", going: "good", source: "local", course: "same", skipped: false },
+          { rank: "1", diff: "mid", going: "good", source: "local", course: "same", skipped: false },
+          { rank: "3", diff: "mid", going: "good", source: "local", course: "same", skipped: false }
         ],
         pattern: "front_stick",
         gate: "inner",
@@ -1160,6 +1167,7 @@
             diff: p && p.diff ? p.diff : def.past[i].diff,
             going: p && p.going ? p.going : def.past[i].going,
             source: p && p.source ? p.source : def.past[i].source,
+            course: p && p.course ? p.course : def.past[i].course,
             skipped: Boolean(p && p.skipped)
           }))
         : def.past.map((p) => Object.assign({}, p));
@@ -1249,6 +1257,12 @@
       if (race.going === currentGoing && isGoodRank) {
         pts += 0.4;
       }
+      const course = race.course || "same";
+      if (course === "same" && isGoodRank) {
+        pts += 0.3;
+      } else if (course === "diff") {
+        pts -= 1.0;
+      }
       return Math.min(maxPt, Math.max(0, Math.round(pts * 10) / 10));
     }
 
@@ -1287,6 +1301,11 @@
         { v: "jra_dirt", t: "JRAダ" },
         { v: "jra_turf", t: "JRA芝" }
       ];
+      const courses = [
+        { v: "same", t: "同場" },
+        { v: "similar", t: "同タイプ" },
+        { v: "diff", t: "逆タイプ" }
+      ];
 
       state.past.forEach((item, idx) => {
         const isSkipped = state.skipPast || Boolean(item.skipped);
@@ -1304,11 +1323,17 @@
               '<span class="race-sub-pts">' + (isSkipped ? "除外" : pts.toFixed(1) + ' / ' + PAST_WEIGHTS[idx] + '点') + '</span>' +
             '</div>' +
           '</div>' +
-          '<div class="race-controls-4' + (item.skipped ? " race-controls-disabled" : "") + '">' +
+          '<div class="race-controls-5' + (item.skipped ? " race-controls-disabled" : "") + '">' +
             '<div>' +
               '<label>区分</label>' +
               '<select data-past-idx="' + idx + '" data-past-field="source"' + (isSkipped ? " disabled" : "") + '>' +
                 sources.map((s) => '<option value="' + s.v + '"' + ((item.source || "local") === s.v ? " selected" : "") + '>' + s.t + '</option>').join("") +
+              '</select>' +
+            '</div>' +
+            '<div>' +
+              '<label>場</label>' +
+              '<select data-past-idx="' + idx + '" data-past-field="course"' + (isSkipped ? " disabled" : "") + '>' +
+                courses.map((c) => '<option value="' + c.v + '"' + ((item.course || "same") === c.v ? " selected" : "") + '>' + c.t + '</option>').join("") +
               '</select>' +
             '</div>' +
             '<div>' +
@@ -1426,12 +1451,16 @@
         const activeRaces = state.past.filter((r) => !r.skipped);
         const hasLocalBigLoss = activeRaces.some((r) => (r.source || "local") === "local" && r.diff === "big" && r.rank !== "1");
         const lastRaceLocalFailed = (activeRaces[0].source || "local") === "local" && activeRaces[0].rank === "4+";
+        const lastRaceDiffCourse = (activeRaces[0].course || "same") === "diff";
         const hasJraTurf = activeRaces.some((r) => r.source === "jra_turf");
         if (lastRaceLocalFailed) {
           risks.push("前走4着以下（リズム狂ってないか要チェックだにゃ！）");
         }
         if (hasLocalBigLoss) {
           risks.push("着差1.0秒以上の敗戦歴あり（大コケの匂いがするにゃ！）");
+        }
+        if (lastRaceDiffCourse) {
+          risks.push("前走と逆タイプのコース替わり（東京⇔中山など注意だにゃ！）");
         }
         if (hasJraTurf && effectiveSurface === "dirt") {
           risks.push("芝からの転入（砂替わり注意だにゃ！）");
