@@ -561,6 +561,11 @@
       gap: 8px;
     }
 
+    .history-item.editing {
+      border-color: var(--warn);
+      background: rgba(234, 179, 8, 0.08);
+    }
+
     .history-main {
       font-weight: 700;
     }
@@ -573,8 +578,25 @@
     .history-right {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
+    }
+
+    .btn-load-item {
+      background: var(--accent-soft);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .btn-load-item:active {
+      transform: scale(0.96);
     }
 
     .btn-del-item {
@@ -611,7 +633,46 @@
       transform: scale(0.96);
     }
 
+    .edit-banner {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--warn-soft);
+      border: 1px solid rgba(234, 179, 8, 0.45);
+      color: #fde047;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .edit-banner.active {
+      display: flex;
+    }
+
+    .btn-cancel-edit {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .save-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
     .btn-save {
+      flex: 1;
       width: 100%;
       background: var(--accent);
       color: #061220;
@@ -621,8 +682,13 @@
       font-size: 0.92rem;
       font-weight: 900;
       cursor: pointer;
-      margin-top: 8px;
+      margin-top: 0;
       touch-action: manipulation;
+    }
+
+    .btn-save.updating {
+      background: var(--warn);
+      color: #1a1200;
     }
 
     .btn-save:active {
@@ -850,8 +916,14 @@
         <h2 class="card-title">メモ・直近チェック履歴</h2>
         <button class="btn-clear-all" id="clearAllHistoryBtn" type="button">全削除</button>
       </div>
+      <div class="edit-banner" id="editBanner">
+        <span id="editBannerText">履歴を編集中にゃ</span>
+        <button class="btn-cancel-edit" id="cancelEditBtn" type="button">解除（新規保存に戻す）</button>
+      </div>
       <input type="text" id="memoInput" placeholder="例：京都5R 新馬 単1.4 過去走除外" />
-      <button class="btn-save" id="saveHistoryBtn" type="button">この判定を履歴に保存</button>
+      <div class="save-actions">
+        <button class="btn-save" id="saveHistoryBtn" type="button">この判定を履歴に保存</button>
+      </div>
       <div class="history-list" id="historyList" style="margin-top: 10px;"></div>
     </section>
   </div>
@@ -1079,7 +1151,41 @@
       };
     }
 
+    function cloneStateSnapshot(src) {
+      const def = createDefaultState();
+      const s = src && typeof src === "object" ? src : def;
+      const past = Array.isArray(s.past) && s.past.length === 3
+        ? s.past.map((p, i) => ({
+            rank: p && p.rank ? p.rank : def.past[i].rank,
+            diff: p && p.diff ? p.diff : def.past[i].diff,
+            going: p && p.going ? p.going : def.past[i].going,
+            source: p && p.source ? p.source : def.past[i].source,
+            skipped: Boolean(p && p.skipped)
+          }))
+        : def.past.map((p) => Object.assign({}, p));
+      const winOddsMap = { "1.0-1.4": "1.0-1.3", "1.5-1.9": "1.7-1.9" };
+      const normalizedWinOdds = winOddsMap[s.winOdds] || s.winOdds || def.winOdds;
+      return {
+        winOdds: normalizedWinOdds,
+        oddsDrift: s.oddsDrift || def.oddsDrift,
+        raceClass: s.raceClass || def.raceClass,
+        skipPast: Boolean(s.skipPast),
+        venueId: s.venueId || def.venueId,
+        surface: s.surface || def.surface,
+        going: s.going || def.going,
+        sireName: typeof s.sireName === "string" ? s.sireName : def.sireName,
+        familyOverride: s.familyOverride || def.familyOverride,
+        surfaceAptOverride: s.surfaceAptOverride || def.surfaceAptOverride,
+        past: past,
+        pattern: s.pattern || def.pattern,
+        gate: s.gate || def.gate,
+        field: s.field || def.field,
+        memo: typeof s.memo === "string" ? s.memo : ""
+      };
+    }
+
     let state = loadState();
+    let editingHistoryId = null;
 
     function loadState() {
       const def = createDefaultState();
@@ -1087,25 +1193,7 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return def;
         const parsed = JSON.parse(raw);
-        const past = Array.isArray(parsed.past) && parsed.past.length === 3
-          ? parsed.past.map((p, i) => ({
-              rank: p.rank || def.past[i].rank,
-              diff: p.diff || def.past[i].diff,
-              going: p.going || def.past[i].going,
-              source: p.source || def.past[i].source,
-              skipped: Boolean(p.skipped)
-            }))
-          : def.past;
-        const winOddsMap = { "1.0-1.4": "1.0-1.3", "1.5-1.9": "1.7-1.9" };
-        const normalizedWinOdds = winOddsMap[parsed.winOdds] || parsed.winOdds || def.winOdds;
-        return Object.assign({}, def, parsed, {
-          winOdds: normalizedWinOdds,
-          oddsDrift: parsed.oddsDrift || def.oddsDrift,
-          skipPast: Boolean(parsed.skipPast),
-          surface: parsed.surface || def.surface,
-          surfaceAptOverride: parsed.surfaceAptOverride || def.surfaceAptOverride,
-          past: past
-        });
+        return cloneStateSnapshot(Object.assign({}, def, parsed));
       } catch (e) {
         return def;
       }
@@ -1607,6 +1695,8 @@
       };
       document.getElementById("autoStyleTitle").textContent = "立ち回り診断：" + patNames[state.pattern] + " × " + res.venue.name;
       document.getElementById("autoStyleDesc").textContent = res.venue.bias + "。" + (res.venue.frontBias && state.pattern === "closer" ? "前残りしやすいコースで差し・追込だと、「あとちょっと届かず4着！」って泣きを見るリスクが高めにゃ！" : "コース傾向と脚質の噛み合いはまずまずだにゃ。");
+
+      syncEditModeUI();
     }
 
     function escapeHtml(str) {
@@ -1621,7 +1711,10 @@
     function readHistoryItems() {
       try {
         const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
-        return Array.isArray(raw) ? raw : [];
+        if (!Array.isArray(raw)) return [];
+        return raw.map((item, i) => Object.assign({}, item, {
+          id: item && item.id ? item.id : "legacy_" + i + "_" + (item && item.time ? item.time : "")
+        }));
       } catch (e) {
         return [];
       }
@@ -1633,43 +1726,142 @@
       } catch (e) {}
     }
 
+    function syncEditModeUI() {
+      const banner = document.getElementById("editBanner");
+      const bannerText = document.getElementById("editBannerText");
+      const saveBtn = document.getElementById("saveHistoryBtn");
+      if (!banner || !bannerText || !saveBtn) return;
+
+      if (!editingHistoryId) {
+        banner.classList.remove("active");
+        saveBtn.classList.remove("updating");
+        saveBtn.textContent = "この判定を履歴に保存";
+        return;
+      }
+
+      const items = readHistoryItems();
+      const target = items.find((h) => h.id === editingHistoryId);
+      if (!target) {
+        editingHistoryId = null;
+        banner.classList.remove("active");
+        saveBtn.classList.remove("updating");
+        saveBtn.textContent = "この判定を履歴に保存";
+        return;
+      }
+
+      banner.classList.add("active");
+      bannerText.textContent = "編集中：" + (target.memo || target.venueName) + "（保存 " + target.time + "）";
+      saveBtn.classList.add("updating");
+      saveBtn.textContent = "この履歴を上書き更新";
+    }
+
+    function exitEditMode() {
+      editingHistoryId = null;
+      syncEditModeUI();
+      renderHistory();
+    }
+
+    function loadHistoryItem(historyId) {
+      const items = readHistoryItems();
+      const target = items.find((h) => h.id === historyId);
+      if (!target) return;
+
+      if (target.snapshot && typeof target.snapshot === "object") {
+        state = cloneStateSnapshot(target.snapshot);
+        if (!state.memo && target.memo) {
+          state.memo = target.memo;
+        }
+      } else {
+        const matchedVenue = VENUES.find((v) => v.name === target.venueName);
+        if (matchedVenue) state.venueId = matchedVenue.id;
+        if (target.winOdds) state.winOdds = target.winOdds;
+        state.skipPast = Boolean(target.skipPast);
+        state.memo = target.memo || "";
+      }
+
+      editingHistoryId = target.id;
+      document.getElementById("venueSelect").value = state.venueId;
+      document.getElementById("sireInput").value = state.sireName || "";
+      document.getElementById("familyOverrideSelect").value = state.familyOverride || "auto";
+      document.getElementById("surfaceAptOverrideSelect").value = state.surfaceAptOverride || "auto";
+      document.getElementById("memoInput").value = state.memo || "";
+
+      updateAll();
+      renderHistory();
+
+      const banner = document.querySelector(".score-banner");
+      if (banner) {
+        banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
     function renderHistory() {
       const list = document.getElementById("historyList");
       const items = readHistoryItems();
 
+      if (editingHistoryId && !items.some((h) => h.id === editingHistoryId)) {
+        editingHistoryId = null;
+      }
+
       if (!items.length) {
         list.innerHTML = '<div class="history-meta">保存された履歴はまだないにゃ。気になったレースをじゃんじゃん記録しとくにゃ！</div>';
+        syncEditModeUI();
         return;
       }
 
-      list.innerHTML = items.map((h, idx) =>
-        '<div class="history-item">' +
-          '<div>' +
-            '<div class="history-main">【' + escapeHtml(h.decisionLabel) + '】' + escapeHtml(h.memo || h.venueName) + ' — ' + escapeHtml(h.score) + '点' + (h.skipPast ? '（過去走除外）' : '') + '</div>' +
-            '<div class="history-meta">' + escapeHtml(h.venueName) + ' / 単' + escapeHtml(h.winOdds) + ' / ' + escapeHtml(h.classLabel) + '</div>' +
-          '</div>' +
-          '<div class="history-right">' +
-            '<div class="history-meta">' + escapeHtml(h.time) + '</div>' +
-            '<button class="btn-del-item" type="button" data-del-idx="' + idx + '" aria-label="この履歴を削除">削除</button>' +
-          '</div>' +
-        '</div>'
-      ).join("");
+      list.innerHTML = items.map((h) => {
+        const isEditing = h.id === editingHistoryId;
+        const timeText = h.updatedTime && h.updatedTime !== h.time
+          ? h.time + "（更新 " + h.updatedTime + "）"
+          : h.time;
+        return (
+          '<div class="history-item' + (isEditing ? " editing" : "") + '">' +
+            '<div>' +
+              '<div class="history-main">【' + escapeHtml(h.decisionLabel) + '】' + escapeHtml(h.memo || h.venueName) + ' — ' + escapeHtml(h.score) + '点' + (h.skipPast ? '（過去走除外）' : '') + '</div>' +
+              '<div class="history-meta">' + escapeHtml(h.venueName) + ' / 単' + escapeHtml(h.winOdds) + ' / ' + escapeHtml(h.classLabel) + '</div>' +
+            '</div>' +
+            '<div class="history-right">' +
+              '<div class="history-meta">' + escapeHtml(timeText) + '</div>' +
+              '<button class="btn-load-item" type="button" data-load-id="' + escapeHtml(h.id) + '" aria-label="この履歴を呼び出し">呼出</button>' +
+              '<button class="btn-del-item" type="button" data-del-id="' + escapeHtml(h.id) + '" aria-label="この履歴を削除">削除</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join("");
+
+      list.querySelectorAll(".btn-load-item").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          const id = e.currentTarget.getAttribute("data-load-id");
+          if (!id) return;
+          loadHistoryItem(id);
+        });
+      });
 
       list.querySelectorAll(".btn-del-item").forEach((btn) => {
         btn.addEventListener("click", (e) => {
-          const idx = Number(e.currentTarget.getAttribute("data-del-idx"));
-          if (Number.isNaN(idx)) return;
-          const next = readHistoryItems().filter((_, i) => i !== idx);
+          const id = e.currentTarget.getAttribute("data-del-id");
+          if (!id) return;
+          const next = readHistoryItems().filter((item) => item.id !== id);
+          if (editingHistoryId === id) {
+            editingHistoryId = null;
+          }
           writeHistoryItems(next);
           renderHistory();
         });
       });
+
+      syncEditModeUI();
     }
+
+    document.getElementById("cancelEditBtn").addEventListener("click", () => {
+      exitEditMode();
+    });
 
     document.getElementById("clearAllHistoryBtn").addEventListener("click", () => {
       const items = readHistoryItems();
       if (!items.length) return;
       if (!window.confirm("保存されているチェック履歴をすべて削除するにゃ？")) return;
+      editingHistoryId = null;
       writeHistoryItems([]);
       renderHistory();
     });
@@ -1727,8 +1919,33 @@
         String(now.getMinutes()).padStart(2, "0");
       const decisionMap = { buy: "買う", sub: "買える", warn: "慎重", skip: "見送り" };
       const classMap = { proven: "現級実績", promoted: "昇級初戦", maiden_other: "未勝利・他" };
+      const snapshot = cloneStateSnapshot(state);
 
+      if (editingHistoryId) {
+        const idx = items.findIndex((h) => h.id === editingHistoryId);
+        if (idx !== -1) {
+          const prev = items[idx];
+          items[idx] = Object.assign({}, prev, {
+            memo: state.memo.trim(),
+            venueName: res.venue.name,
+            winOdds: state.winOdds,
+            classLabel: classMap[state.raceClass] || "",
+            decisionLabel: decisionMap[res.decision] || "見送り",
+            score: res.total,
+            skipPast: res.isPastExcluded,
+            updatedTime: timeStr,
+            snapshot: snapshot
+          });
+          writeHistoryItems(items);
+          renderHistory();
+          return;
+        }
+        editingHistoryId = null;
+      }
+
+      const newId = "hist_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
       items.unshift({
+        id: newId,
         memo: state.memo.trim(),
         venueName: res.venue.name,
         winOdds: state.winOdds,
@@ -1736,7 +1953,9 @@
         decisionLabel: decisionMap[res.decision] || "見送り",
         score: res.total,
         skipPast: res.isPastExcluded,
-        time: timeStr
+        time: timeStr,
+        updatedTime: timeStr,
+        snapshot: snapshot
       });
       items = items.slice(0, 12);
 
@@ -1746,11 +1965,13 @@
 
     document.getElementById("resetBtn").addEventListener("click", () => {
       state = createDefaultState();
+      editingHistoryId = null;
       document.getElementById("venueSelect").value = state.venueId;
       document.getElementById("sireInput").value = state.sireName;
       document.getElementById("familyOverrideSelect").value = state.familyOverride;
       document.getElementById("surfaceAptOverrideSelect").value = state.surfaceAptOverride;
       updateAll();
+      renderHistory();
     });
 
     initSelects();
